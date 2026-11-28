@@ -1,12 +1,12 @@
-"""Figura didactica de la unidad de analisis.
+"""Explanatory figure of the unit of analysis.
 
-Muestra, en una sola imagen:
-  A. La matriz 700 filas x 68 meses, con una fila resaltada.
-  B. Esa fila convertida en una serie de 68 puntos.
-  C. Las 7 clases de una misma distribuidora: 7 filas -> 7 graficas.
-  D. Las 700 series normalizadas y el promedio de cada arquetipo.
+Shows, in a single image:
+  A. The matrix of 700 rows x 68 months, with one row highlighted.
+  B. That row converted into a series of 68 points.
+  C. The 7 classes of a single distributor: 7 rows -> 7 plots.
+  D. The 700 normalized series and the average of each archetype.
 
-Uso:
+Usage:
     python -m tools.fig_unidad_analisis
 """
 from __future__ import annotations
@@ -62,7 +62,7 @@ def main() -> None:
     serie, labels, z = cargar()
     meses = pd.PeriodIndex(serie.columns, freq="M").to_timestamp()
 
-    # Filas del panel A: CEMIG-D completo + una unidad grande por arquetipo.
+    # Rows in panel A: full CEMIG-D + one large unit per archetype.
     filas = [
         "CEMIG-D | Residencial",
         "CEMIG-D | Poder público",
@@ -89,7 +89,7 @@ def main() -> None:
     )
 
     # ------------------------------------------------------------------
-    # A. Matriz: filas = unidades, columnas = meses
+    # A. Matrix: rows = units, columns = months
     # ------------------------------------------------------------------
     ax_a = fig.add_subplot(gs[0:2, 0:2])
     matriz = z.loc[filas]
@@ -127,7 +127,7 @@ def main() -> None:
     )
 
     # ------------------------------------------------------------------
-    # B. La fila resaltada, extraida como una sola serie de 68 puntos
+    # B. The highlighted row, extracted as a single series of 68 points
     # ------------------------------------------------------------------
     ax_b = fig.add_subplot(gs[0:2, 2:4])
     y = serie.loc[DESTACADA] / 1000.0  # GWh
@@ -162,7 +162,7 @@ def main() -> None:
     )
 
     # ------------------------------------------------------------------
-    # C. Una distribuidora, siete clases: siete filas, siete gráficas
+    # C. One distributor, seven classes: seven rows, seven plots
     # ------------------------------------------------------------------
     sub = serie.loc[[f"{DISTRIBUIDORA} | {c}" for c in ORDEN_CLASES]]
     for i, clase in enumerate(ORDEN_CLASES):
@@ -188,7 +188,7 @@ def main() -> None:
         if i % 4 == 0:
             ax.set_ylabel("GWh/mes", fontsize=8)
 
-    # Octavo hueco: leyenda de colores
+    # Eighth slot: color legend
     ax_ley = fig.add_subplot(gs[3, 3])
     ax_ley.axis("off")
     for k in [0, 1, 2]:
@@ -205,7 +205,7 @@ def main() -> None:
     )
 
     # ------------------------------------------------------------------
-    # D. Las 700 series normalizadas y el promedio de cada arquetipo
+    # D. The 700 normalized series and the average of each archetype
     # ------------------------------------------------------------------
     ax_d = fig.add_subplot(gs[4, :])
     for _, fila in z.iterrows():

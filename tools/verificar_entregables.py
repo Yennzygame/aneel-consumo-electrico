@@ -1,9 +1,10 @@
-"""Verificacion de coherencia de los entregables del proyecto ANEEL / IND2622.
+"""Consistency check of the deliverables of the ANEEL / IND2622 project.
 
-Comprueba que los artefactos existan, que las cifras clave coincidan entre si y
-que los notebooks tengan salidas. No reentrena nada: solo audita lo generado.
+Checks that the artifacts exist, that key figures agree with each other, and
+that the notebooks have outputs. It does not retrain anything: it only audits
+what has been generated.
 
-Uso:
+Usage:
     python -m tools.verificar_entregables
 """
 from __future__ import annotations
@@ -44,7 +45,7 @@ def seccion(titulo: str) -> None:
 
 
 # ---------------------------------------------------------------------------
-# 1. Archivos esperados
+# 1. Expected files
 # ---------------------------------------------------------------------------
 seccion("Archivos")
 esperados = [
@@ -98,7 +99,7 @@ for fig in figuras:
     check(fig.stat().st_size > 20_000, f"{fig.name} > 20 KB ({fig.stat().st_size // 1024} KB)")
 
 # ---------------------------------------------------------------------------
-# 2. Diseno de experimentos
+# 2. Design of experiments
 # ---------------------------------------------------------------------------
 seccion("DoE")
 doe = pd.read_csv(TABLES / "doe_resultados.csv")
@@ -121,7 +122,7 @@ check(
 )
 
 # ---------------------------------------------------------------------------
-# 3. Modelo final y arquetipos
+# 3. Final model and archetypes
 # ---------------------------------------------------------------------------
 seccion("Modelo final")
 resumen = json.loads((TABLES / "final_resumen.json").read_text(encoding="utf-8"))
@@ -160,7 +161,7 @@ expo = pd.read_csv(TABLES / "final_exposicion_distribuidoras.csv")
 check(len(expo) == 101, f"101 distribuidoras ({len(expo)})")
 
 # ---------------------------------------------------------------------------
-# 4. Mercado y Orange
+# 4. Market and Orange
 # ---------------------------------------------------------------------------
 seccion("Mercado")
 mercado = pd.read_csv(TABLES / "mercado_variacion.csv")
@@ -189,7 +190,7 @@ serie68 = pd.read_csv(ORANGE / "aneel_orange_serie68.csv")
 check(len(serie68) == 700 and serie68.shape[1] == 72, f"export serie68: {serie68.shape}")
 
 # ---------------------------------------------------------------------------
-# 5. Coherencia de cifras en la documentacion
+# 5. Consistency of figures in the documentation
 # ---------------------------------------------------------------------------
 seccion("Documentacion")
 cuerpo_docs = "\n".join(d.read_text(encoding="utf-8") for d in docs)
@@ -202,7 +203,7 @@ check("requirements.txt" in readme, "README referencia requirements.txt")
 check("run_all.ps1" in readme, "README referencia run_all.ps1")
 
 # ---------------------------------------------------------------------------
-# Resumen
+# Summary
 # ---------------------------------------------------------------------------
 print("\n" + "=" * 62)
 if fallos:

@@ -1,16 +1,16 @@
-# Datos crudos
+# Raw data
 
-Esta carpeta no se versiona: los seis archivos anuales del SAMP de ANEEL pesan
-~1,8 GB y GitHub rechaza archivos de más de 100 MB.
+This folder is not versioned: the six annual SAMP files from ANEEL total
+~1,8 GB and GitHub rejects files larger than 100 MB.
 
-## Qué descargar
+## What to download
 
-Del portal de datos abiertos de ANEEL
-(<https://dadosabertos.aneel.gov.br/>), conjunto **SAMP — Sistema de
-Acompanhamento do Mercado de Energia Elétrica**, descargar los archivos anuales
-y guardarlos con estos nombres:
+From ANEEL's open data portal
+(<https://dadosabertos.aneel.gov.br/>), dataset **SAMP — Sistema de
+Acompanhamento do Mercado de Energia Elétrica**, download the annual files
+and save them with these names:
 
-| Archivo | Año | Tamaño aproximado |
+| File | Year | Approximate size |
 |---|---:|---:|
 | `samp-2021.csv` | 2021 | 251 MB |
 | `samp-2022.csv` | 2022 | 258 MB |
@@ -19,22 +19,22 @@ y guardarlos con estos nombres:
 | `samp-2025.csv` | 2025 | 371 MB |
 | `samp-2026.csv` | 2026 | 262 MB |
 
-La extracción se hizo con datos disponibles hasta 2026-10-15. El mes 2026-09
-queda parcial y el pipeline lo excluye (ventana 2021-01 a 2026-08).
+The extraction was made with data available up to 2026-10-15. Month 2026-09
+is partial and is excluded by the pipeline (window 2021-01 to 2026-08).
 
-## Formato
+## Format
 
-CSV con separador `;`, codificación UTF-8 y 18 columnas. La columna
-`VlrMercado` mezcla unidades según `DscDetalheMercado` (R$, kWh, kW, %, conteos);
-el pipeline usa solo `Energia TUSD (kWh)`.
+CSV with `;` separator, UTF-8 encoding, and 18 columns. The `VlrMercado`
+column mixes units depending on `DscDetalheMercado` (R$, kWh, kW, %, counts);
+the pipeline uses only `Energia TUSD (kWh)`.
 
-## Verificación
+## Verification
 
-Después de copiar los seis archivos:
+After copying the six files:
 
 ```powershell
 python -m src.aneel_pipeline --step all
 ```
 
-El pipeline valida que estén los años esperados y construye
+The pipeline validates that the expected years are present and builds
 `data/processed/painel_mensal.csv`.

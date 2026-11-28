@@ -1,1 +1,1 @@
-"""Herramientas de verificacion y soporte."""
+"""Verification and support tools."""

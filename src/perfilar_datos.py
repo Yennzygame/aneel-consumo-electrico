@@ -1,11 +1,11 @@
-"""Perfilado rapido de los CSV crudos de ANEEL/SAMP.
+"""Quick profiling of raw ANEEL/SAMP CSV files.
 
-Lee por chunks y acumula:
-  - cardinalidad y frecuencias de columnas categoricas clave
-  - cobertura temporal (DatCompetencia)
-  - diagnostico del formato numerico de VlrMercado
-  - combinaciones NomTipoMercado x DscDetalheMercado
-No carga todo el dataset en memoria.
+Reads in chunks and accumulates:
+  - cardinality and frequencies of key categorical columns
+  - temporal coverage (DatCompetencia)
+  - diagnostic of the numeric format of VlrMercado
+  - NomTipoMercado x DscDetalheMercado combinations
+Does not load the entire dataset into memory.
 """
 from __future__ import annotations
 
@@ -49,7 +49,7 @@ num_re = re.compile(r"^-?\d{1,3}(\.\d{3})*(,\d+)?$|^-?\d+(,\d+)?$")
 
 def parse_br(series: pd.Series) -> pd.Series:
     s = series.astype(str).str.strip()
-    # quita separador de miles solo cuando hay coma decimal
+    # removes thousands separator only when there is a decimal comma
     has_comma = s.str.contains(",", regex=False)
     s = s.where(~has_comma, s.str.replace(".", "", regex=False))
     s = s.str.replace(",", ".", regex=False)

@@ -1,39 +1,39 @@
-# Resultados
+# Results
 
-Todos los números de este documento provienen de los artefactos en
-`reports/tables/` y son reproducibles con los comandos del `README.md`.
+All numbers in this document come from the artifacts in
+`reports/tables/` and are reproducible with the commands in `README.md`.
 
 ---
 
-## 1. Del dato crudo al panel
+## 1. From raw data to panel
 
-| Etapa | Resultado |
+| Stage | Result |
 |---|---:|
-| Filas crudas (6 CSV) | 6.671.150 |
-| Filas Regular + CATIVO | 2.116.425 |
-| Filas `Energia TUSD (kWh)` | 302.717 |
-| Celdas del panel | 55.140 |
-| Unidades potenciales | 833 |
-| Unidades con clases analizables | 734 |
-| **Unidades incluidas** | **700** |
-| Distribuidoras | 101 |
-| Consumo incluido | 1.587,2 TWh |
-| Cobertura del consumo filtrado | 99,4 % |
+| Raw rows (6 CSVs) | 6.671.150 |
+| Regular + CATIVO rows | 2.116.425 |
+| `Energia TUSD (kWh)` rows | 302.717 |
+| Panel cells | 55.140 |
+| Potential units | 833 |
+| Units with analyzable classes | 734 |
+| **Included units** | **700** |
+| Distributors | 101 |
+| Included consumption | 1.587,2 TWh |
+| Coverage of filtered consumption | 99,4 % |
 
-Las 34 unidades excluidas suman 10,2 TWh (0,6 %) y tienen cobertura < 95 %.
+The 34 excluded units total 10,2 TWh (0,6 %) and have coverage < 95 %.
 
 ---
 
-## 2. Diseño de experimentos
+## 2. Experimental design
 
-- **504 corridas** = 18 pipelines × 4 algoritmos × k = 2…8.
-- Tiempo de ejecución: 3,1 min.
-- Todas registradas en MLflow (`ANEEL_Clustering_DoE`).
-- 68 candidatas tras filtros de interpretabilidad.
+- **504 runs** = 18 pipelines × 4 algorithms × k = 2…8.
+- Runtime: 3,1 min.
+- All logged in MLflow (`ANEEL_Clustering_DoE`).
+- 68 candidates after interpretability filters.
 
-### 2.1 Top del ranking
+### 2.1 Top of the ranking
 
-| run_key | k | Silhouette (común) | Davies–Bouldin | Estabilidad | Balance | Score |
+| run_key | k | Silhouette (common) | Davies–Bouldin | Stability | Balance | Score |
 |---|---:|---:|---:|---:|---:|---:|
 | `serie68\|winsor_z_fila\|kmeans\|k3` | 3 | 0,2553 | 1,876 | 0,928 | 0,402 | 0,902 |
 | `serie68\|z_fila\|kmeans\|k3` | 3 | 0,2548 | 1,885 | 0,911 | 0,425 | 0,894 |
@@ -41,96 +41,97 @@ Las 34 unidades excluidas suman 10,2 TWh (0,6 %) y tienen cobertura < 95 %.
 | `pca2_serie\|none\|kmeans\|k3` | 3 | 0,2548 | 1,879 | 0,897 | 0,439 | 0,878 |
 | `pca3_serie\|none\|kmeans\|k3` | 3 | 0,2548 | 1,882 | 0,900 | 0,442 | 0,868 |
 
-**Lectura.** Las tres primeras posiciones son la misma representación
-(`serie68`) con distintas normalizaciones. PCA queda cerca en silhouette pero
-pierde estabilidad y no aporta interpretabilidad. Los algoritmos jerárquicos
-rinden peor en estabilidad media (Ward 0,557; Average 0,672; Complete 0,521)
-frente a KMeans (0,845).
+**Reading.** The top three positions are the same representation
+(`serie68`) with different normalizations. PCA is close in silhouette but
+loses stability and adds no interpretability. Hierarchical algorithms perform
+worse in mean stability (Ward 0,557; Average 0,672; Complete 0,521)
+compared with KMeans (0,845).
 
-### 2.2 El máximo de silhouette no es la respuesta
+### 2.2 The maximum silhouette is not the answer
 
-El máximo del grid es **0,312** con `k = 2` (`pca2_serie` o `serie68`). Se
-descarta porque:
+The grid maximum is **0,312** with `k = 2` (`pca2_serie` or `serie68`). It is
+discarded because:
 
-- con dos grupos no se distingue contracción de estabilidad/crecimiento;
-- el balance es alto pero la interpretación es trivial (“alto vs bajo”);
-- el score penaliza `k < 3` por diseño.
+- with two groups, contraction cannot be distinguished from stability/growth;
+- balance is high but the interpretation is trivial (“high vs low”);
+- the score penalizes `k < 3` by design.
 
-El caso más ilustrativo del espacio común es
-`descriptores | robust_columna | average | k = 2`: silhouette **0,980** en su
-espacio propio y **0,027** en el espacio de referencia. Si se hubiera rankeado
-por la métrica propia, se habría elegido un artefacto de geometría. Esto se
-explicita en la defensa: **no se eligió el número más alto, se eligió el mejor
-compromiso documentado.**
+The most illustrative case of the common space is
+`descriptores | robust_columna | average | k = 2`: silhouette **0,980** in its
+own space and **0,027** in the reference space. Had ranking used the own metric,
+a geometry artifact would have been chosen. This is made explicit in the
+defense: **we did not choose the highest number, we chose the best documented
+trade-off.**
 
 ---
 
-## 3. Modelo final
+## 3. Final model
 
 `serie68 | winsor_z_fila | kmeans | k = 3`
 
-| Métrica | Valor |
+| Metric | Value |
 |---|---:|
-| Silhouette (espacio propio) | 0,2635 |
-| Silhouette (espacio común) | 0,2553 |
-| Inercia | 26.027,4 |
-| Estabilidad 100 submuestras | **0,883** (sd 0,113) |
-| Estabilidad de semilla | 0,967 |
-| Cramér's V vs clase | 0,568 (p = 2,9e-89) |
-| Cramér's V tras quitar clase | 0,195 (p = 3,7e-07) |
-| ARI original vs ajustado | 0,333 |
+| Silhouette (own space) | 0,2635 |
+| Silhouette (common space) | 0,2553 |
+| Inertia | 26.027,4 |
+| Stability 100 subsamples | **0,883** (sd 0,113) |
+| Seed stability | 0,967 |
+| Cramér's V vs class | 0,568 (p = 2,9e-89) |
+| Cramér's V after removing class | 0,195 (p = 3,7e-07) |
+| ARI original vs adjusted | 0,333 |
 
 ---
 
-## 4. Arquetipos
+## 4. Archetypes
 
 | | Contracción sostenida | Base estable | Crecimiento acelerado |
 |---|---:|---:|---:|
-| Unidades | 366 | 187 | 147 |
-| % de unidades | 52,3 % | 26,7 % | 21,0 % |
-| Consumo total (TWh) | 629,8 | 710,0 | 247,3 |
-| % del consumo | 39,7 % | 44,7 % | 15,6 % |
-| CV medio | 0,329 | 0,190 | 0,213 |
-| Tendencia (%/mes) | **−1,125** | +0,377 | +0,417 |
-| Crecimiento 12 m | **−43,0 %** | +27,7 % | +38,4 % |
-| Amplitud estacional | 0,347 | 0,375 | 0,336 |
-| Fuerza estacionalidad | 0,178 | 0,445 | 0,311 |
-| Autocorrelación anual | 0,615 | 0,685 | 0,504 |
-| Consumidores (prom.) | 12,2 M | 58,4 M | 15,8 M |
+| Units | 366 | 187 | 147 |
+| % of units | 52,3 % | 26,7 % | 21,0 % |
+| Total consumption (TWh) | 629,8 | 710,0 | 247,3 |
+| % of consumption | 39,7 % | 44,7 % | 15,6 % |
+| Mean CV | 0,329 | 0,190 | 0,213 |
+| Trend (%/month) | **−1,125** | +0,377 | +0,417 |
+| 12-month growth | **−43,0 %** | +27,7 % | +38,4 % |
+| Seasonal amplitude | 0,347 | 0,375 | 0,336 |
+| Seasonality strength | 0,178 | 0,445 | 0,311 |
+| Annual autocorrelation | 0,615 | 0,685 | 0,504 |
+| Consumers (avg.) | 12,2 M | 58,4 M | 15,8 M |
 
-![Centroides](../reports/figures/08_centroides.png)
+![Centroids](../reports/figures/08_centroides.png)
 
-### 4.1 Contracción sostenida (366 unidades, 39,7 % del consumo)
+### 4.1 Contracción sostenida (366 units, 39,7 % of consumption)
 
-- Tendencia −1,12 %/mes y caída de 43 % en los últimos 12 meses.
-- 100 % de las unidades del grupo tienen tendencia negativa.
-- Mayor CV (0,329): la caída no es limpia, tiene ruido y estacionalidad.
-- Composición: Industrial 91 (24,9 %), Rural 79 (21,6 %), Comercial 77 (21,0 %),
+- Trend −1,12 %/month and a 43 % drop in the last 12 months.
+- 100 % of the units in the group have a negative trend.
+- Highest CV (0,329): the decline is not clean; it has noise and seasonality.
+- Composition: Industrial 91 (24,9 %), Rural 79 (21,6 %), Comercial 77 (21,0 %),
   Serviço público 63 (17,2 %), Iluminação pública 44 (12,0 %).
-- Es el grupo más numeroso pero no el de mayor consumo: son segmentos
-  pequeños/medianos, muchos de ellos en distribuidoras del Nordeste y del Sur.
+- It is the most numerous group but not the one with the largest consumption:
+  they are small/medium segments, many of them in distributors in the Northeast
+  and the South.
 
-### 4.2 Base estable (187 unidades, 44,7 % del consumo)
+### 4.2 Base estable (187 units, 44,7 % of consumption)
 
-- Tendencia +0,38 %/mes, crecimiento +27,7 %, alta persistencia anual (0,685).
-- Menor CV (0,190): comportamiento predecible.
-- Composición: Residencial 81 (43,3 %), Poder público 57 (30,5 %),
+- Trend +0,38 %/month, growth +27,7 %, high annual persistence (0,685).
+- Lowest CV (0,190): predictable behavior.
+- Composition: Residencial 81 (43,3 %), Poder público 57 (30,5 %),
   Comercial 20 (10,7 %).
-- Concentra 58,4 M de consumidores: es el grueso de la base residencial.
-- **No significa “sin riesgo”**: varias distribuidoras grandes tienen este grupo
-  como dominante y aun así tendencia ponderada negativa (ver §6).
+- It concentrates 58,4 M consumers: the bulk of the residential base.
+- **It does not mean “without risk”**: several large distributors have this group
+  as dominant and still have a negative weighted trend (see §6).
 
-### 4.3 Crecimiento acelerado (147 unidades, 15,6 % del consumo)
+### 4.3 Crecimiento acelerado (147 units, 15,6 % of consumption)
 
-- Tendencia +0,42 %/mes, crecimiento +38,4 %, pero alta volatilidad (yoy_std 0,495).
-- Composición: Iluminação pública 56 (38,1 %), Poder público 36 (24,5 %),
+- Trend +0,42 %/month, growth +38,4 %, but high volatility (yoy_std 0,495).
+- Composition: Iluminação pública 56 (38,1 %), Poder público 36 (24,5 %),
   Serviço público 21 (14,3 %).
-- Dominado por EQUATORIAL GO (17,8 %), ENEL CE (15,5 %) y EQUATORIAL PA (12,7 %).
-- Crecimiento concentrado en consumo público, no en industria ni residencia.
+- Dominated by EQUATORIAL GO (17,8 %), ENEL CE (15,5 %) and EQUATORIAL PA (12,7 %).
+- Growth is concentrated in public consumption, not in industry or residential.
 
-### 4.4 Composición por clase
+### 4.4 Composition by class
 
-| Clase | Contracción | Base estable | Crecimiento |
+| Class | Contracción | Base estable | Crecimiento |
 |---|---:|---:|---:|
 | Comercial | 77 | 20 | 4 |
 | Iluminação pública | 44 | 0 | 56 |
@@ -140,18 +141,18 @@ compromiso documentado.**
 | Rural | 79 | 14 | 8 |
 | Serviço público | 63 | 15 | 21 |
 
-![Composición](../reports/figures/10_composicion_clases.png)
+![Composition](../reports/figures/10_composicion_clases.png)
 
-Industrial, Rural y Comercial se concentran en contracción; Residencial y Poder
-público en base estable; Iluminación pública en crecimiento. La asociación es
-fuerte (V = 0,568) pero no perfecta: hay 4 unidades residenciales en contracción y
-6 industriales en crecimiento.
+Industrial, Rural and Comercial are concentrated in contraction; Residencial and
+Poder público in the stable base; Iluminação pública in growth. The association
+is strong (V = 0,568) but not perfect: there are 4 residential units in
+contraction and 6 industrial ones in growth.
 
 ---
 
-## 5. Validación estadística
+## 5. Statistical validation
 
-### 5.1 Descriptores
+### 5.1 Descriptors
 
 | Descriptor | H | p | ε² | q FDR |
 |---|---:|---:|---:|---:|
@@ -164,50 +165,49 @@ fuerte (V = 0,568) pero no perfecta: hay 4 unidades residenciales en contracció
 | `tendencia_r2` | 125,2 | 6,4e-28 | 0,177 | 1,7e-27 |
 | `valle_cos` | 119,7 | 1,0e-26 | 0,169 | 2,5e-26 |
 
-Los 19 descriptores sobreviven a FDR. La separación es de **trayectoria**, no de
-estacionalidad ni de ruido.
+All 19 descriptors survive FDR. The separation is one of **trajectory**, not of
+seasonality or noise.
 
-### 5.2 ¿Solo clase?
+### 5.2 Just class?
 
-- Cramér's V = 0,568 → asociación fuerte.
-- Tras restar el centroide de cada clase y re-clusterizar: V = 0,195 y ARI = 0,333.
-- Conclusión: la clase explica una parte relevante, pero el arquetipo conserva
-  estructura propia. Se reporta como limitación.
+- Cramér's V = 0,568 → strong association.
+- After subtracting each class centroid and re-clustering: V = 0,195 and ARI = 0,333.
+- Conclusion: class explains a relevant part, but the archetype retains its own
+  structure. It is reported as a limitation.
 
-### 5.3 Estabilidad
+### 5.3 Stability
 
-![Estabilidad](../reports/figures/12_estabilidad.png)
+![Stability](../reports/figures/12_estabilidad.png)
 
-ARI medio 0,883 con 100 submuestras. La distribución no tiene colas catastróficas:
-incluso los peores submuestreos mantienen una estructura reconocible.
+Mean ARI 0,883 with 100 subsamples. The distribution has no catastrophic tails:
+even the worst subsamples retain a recognizable structure.
 
-### 5.4 Verificación independiente en Orange
+### 5.4 Independent verification in Orange
 
-El modelo final se exportó a `reports/orange/aneel_orange_serie68_z.csv`
-(serie winsorizada y estandarizada por fila) y se reconstruyó en Orange 3.41
-sobre un entorno Python separado. La réplica reproduce la partición del
-proyecto:
+The final model was exported to `reports/orange/aneel_orange_serie68_z.csv`
+(winsorized, row-standardized series) and rebuilt in Orange 3.41 on a separate
+Python environment. The replica reproduces the project's partition:
 
-| Comprobación | Resultado |
+| Check | Result |
 |---|---:|
-| ARI vs. proyecto | **1,0** |
-| Coincidencia tras mapeo de etiquetas | 1,0 |
-| Silhouette | 0,2635 (= proyecto) |
-| Tamaños | 366 / 187 / 147 |
+| ARI vs. project | **1,0** |
+| Match after label mapping | 1,0 |
+| Silhouette | 0,2635 (= project) |
+| Sizes | 366 / 187 / 147 |
 
-Como control negativo, la misma rutina con los 19 descriptores produce
-ARI = 0,036 y tamaños 509 / 185 / 6. Ese clúster de 6 unidades es coherente con
-que la representación por descriptores quedó fuera del DoE por tamaño mínimo y
-balance. La réplica exacta usa el mismo KMeans de scikit-learn que el pipeline:
-**valida la exportación y la configuración, no un algoritmo distinto**, y así se
-declara. Detalle en `docs/08_guia_orange.md` y
-`reports/tables/orange_verificacion.json`.
+As a negative control, the same routine with the 19 descriptors produces
+ARI = 0,036 and sizes 509 / 185 / 6. That 6-unit cluster is consistent with the
+descriptor representation having been left out of the DoE because of minimum
+size and balance. The exact replica uses the same scikit-learn KMeans as the
+pipeline: **it validates the export and the configuration, not a different
+algorithm**, and this is stated accordingly. Details in `docs/08_guia_orange.md`
+and `reports/tables/orange_verificacion.json`.
 
 ---
 
-## 6. Contexto de mercado
+## 6. Market context
 
-| Serie | 2021 (GWh/mes) | Últimos 12 m (GWh/mes) | Variación |
+| Series | 2021 (GWh/mes) | Últimos 12 m (GWh/mes) | Change |
 |---|---:|---:|---:|
 | **Regular CATIVO** | 24.677 | 21.521 | **−12,8 %** |
 | Regular LIVRE | 12.588 | 16.779 | +33,3 % |
@@ -216,92 +216,93 @@ declara. Detalle en `docs/08_guia_orange.md` y
 | Regular SUPRIMENTO | 340 | 218 | −35,9 % |
 | Regular DISTRIBUIÇÃO | 413 | 480 | +16,3 % |
 
-![Mercado](../reports/figures/13_mercado_cativo_livre_gd.png)
+![Market](../reports/figures/13_mercado_cativo_livre_gd.png)
 
-La caída del cativo no es un artefacto: coincide con el crecimiento del libre y de
-la GD. El mercado cativo pierde participación frente a alternativas de
-autogeneración y contratos libres.
+The decline in cativo is not an artifact: it coincides with the growth of the
+free market and of GD. The cativo market loses share to self-generation
+alternatives and free contracts.
 
-**Límite interpretativo.** El panel mide consumo facturado en el cativo. Un
-segmento que migra al libre “cae” en el cativo aunque siga consumiendo. Por eso se
-habla de **exposición del cativo**, no de caída del consumo físico.
+**Interpretive limit.** The panel measures billed consumption in the cativo
+market. A segment that migrates to the free market “falls” in cativo even though
+it keeps consuming. Hence we speak of **cativo exposure**, not of a drop in
+physical consumption.
 
 ---
 
-## 7. Exposición por distribuidora
+## 7. Exposure by distributor
 
-| Cluster dominante | Distribuidoras |
+| Dominant cluster | Distributors |
 |---|---:|
 | Base estable | 49 |
 | Contracción sostenida | 36 |
 | Crecimiento acelerado | 16 |
 
-- 36 distribuidoras tienen la contracción como grupo dominante.
-- 33 están en el cuadrante “contracción-volátil” y 17 en “contracción-estable”.
-- Las mayores distribuidoras (ELETROPAULO, CEMIG-D, CPFL-PAULISTA, COPEL-DIS,
-  COELBA) tienen base estable como dominante, pero entre 30 % y 48 % de su consumo
-  está en el grupo de contracción.
+- 36 distributors have contraction as the dominant group.
+- 33 are in the “contraction-volatile” quadrant and 17 in “contraction-stable”.
+- The largest distributors (ELETROPAULO, CEMIG-D, CPFL-PAULISTA, COPEL-DIS,
+  COELBA) have the stable base as dominant, but between 30 % and 48 % of their
+  consumption is in the contraction group.
 
-| Distribuidora | Consumo (TWh) | % en contracción | Tendencia ponderada | Cluster dominante |
+| Distributor | Consumption (TWh) | % in contraction | Weighted trend | Dominant cluster |
 |---|---:|---:|---:|---|
-| ELETROPAULO | 156,0 | 34,1 % | −0,06 %/mes | Base estable |
+| ELETROPAULO | 156,0 | 34,1 % | −0,06 %/month | Base estable |
 | CEMIG-D | 123,0 | 42,1 % | −0,36 % | Base estable |
 | CPFL-PAULISTA | 103,4 | 39,5 % | −0,37 % | Base estable |
 | COPEL-DIS | 98,8 | 48,2 % | −0,45 % | Base estable |
 | COELBA | 87,5 | 29,8 % | −0,23 % | Base estable |
 
-**Matiz honesto.** Que una distribuidora tenga clúster dominante “base estable” no
-implica que su consumo esté creciendo: la tendencia ponderada puede ser negativa
-porque pocos segmentos grandes caen. Por eso se reportan **dos vistas**:
+**Honest nuance.** A distributor having dominant cluster “base estable” does not
+imply that its consumption is growing: the weighted trend may be negative
+because a few large segments decline. Hence **two views** are reported:
 
-- **conteo de unidades** → qué tan extendido está el fenómeno;
-- **consumo ponderado** → cuánto pesa económicamente.
+- **unit count** → how widespread the phenomenon is;
+- **consumption-weighted** → how much it weighs economically.
 
-Una lectura solo por conteo subestima el riesgo; una lectura solo por consumo
-oculta que la contracción afecta a la mayoría de los segmentos.
+A count-only reading underestimates risk; a consumption-only reading hides that
+contraction affects the majority of segments.
 
-![Exposición](../reports/figures/11_exposicion_distribuidoras.png)
+![Exposure](../reports/figures/11_exposicion_distribuidoras.png)
 
 ---
 
-## 8. Figuras
+## 8. Figures
 
-| Archivo | Contenido |
+| File | Content |
 |---|---|
-| `01_cobertura_temporal.png` | consumo mensual y mes parcial excluido |
-| `02_unidades.png` | distribución de tamaño por unidad |
-| `03_doe_calidad_estabilidad.png` | 504 corridas: silhouette vs estabilidad |
-| `04_doe_heatmap.png` | efecto de representación × escalado |
-| `05_curva_k.png` | codo de inercia y silhouette por k |
-| `06_silueta.png` | silhouette por unidad y arquetipo |
-| `07_pca_scatter.png` | **PC1 vs PC2** (corrección del scatter anterior) |
-| `08_centroides.png` | centroides normalizados de los 3 arquetipos |
-| `09_descriptores.png` | distribuciones de descriptores por arquetipo |
-| `10_composicion_clases.png` | composición por clase |
-| `11_exposicion_distribuidoras.png` | riesgo por distribuidora |
-| `12_estabilidad.png` | distribución de ARI en 100 submuestras |
+| `01_cobertura_temporal.png` | monthly consumption and excluded partial month |
+| `02_unidades.png` | size distribution by unit |
+| `03_doe_calidad_estabilidad.png` | 504 runs: silhouette vs stability |
+| `04_doe_heatmap.png` | effect of representation × scaling |
+| `05_curva_k.png` | inertia elbow and silhouette by k |
+| `06_silueta.png` | silhouette by unit and archetype |
+| `07_pca_scatter.png` | **PC1 vs PC2** (correction of the previous scatter) |
+| `08_centroides.png` | normalized centroids of the 3 archetypes |
+| `09_descriptores.png` | descriptor distributions by archetype |
+| `10_composicion_clases.png` | composition by class |
+| `11_exposicion_distribuidoras.png` | risk by distributor |
+| `12_estabilidad.png` | ARI distribution in 100 subsamples |
 | `13_mercado_cativo_livre_gd.png` | cativo vs libre vs GD |
 
 ---
 
-## 9. Qué haría cambiar la conclusión
+## 9. What would change the conclusion
 
-| Cambio | Efecto esperado |
+| Change | Expected effect |
 |---|---|
-| Incluir el mercado libre en la misma matriz | mezclaría universos; el arquetipo de contracción se diluiría |
-| Usar `VlrMercado` sin separar unidades | resultado inválido (error del trabajo anterior) |
-| Elegir k por silhouette puro | k = 2, sin valor decisional |
-| No normalizar por fila | clústeres por tamaño, no por comportamiento |
-| Ventana más corta (2025-2026) | menos potencia para distinguir tendencia de ruido |
-| Validación temporal hacia adelante | mediría persistencia real de etiquetas; pendiente |
+| Include the free market in the same matrix | would mix universes; the contraction archetype would be diluted |
+| Use `VlrMercado` without separating units | invalid result (error of the previous work) |
+| Choose k by pure silhouette | k = 2, no decision value |
+| No row normalization | clusters by size, not by behavior |
+| Shorter window (2025-2026) | less power to distinguish trend from noise |
+| Forward temporal validation | would measure real persistence of labels; pending |
 
 ---
 
-## 10. Conclusión
+## 10. Conclusion
 
-1. El cativo se puede segmentar en tres arquetipos estables y accionables.
-2. La mayoría de los segmentos está en contracción sostenida.
-3. La contracción coincide con migración al libre y GD.
-4. El resultado es robusto (0,883), significativo (FDR) y no es solo la clase.
-5. La decisión se puede localizar por distribuidora y por clase.
-6. Los límites están declarados y acotan la interpretación.
+1. Cativo can be segmented into three stable, actionable archetypes.
+2. Most segments are in sustained contraction.
+3. Contraction coincides with migration to the free market and GD.
+4. The result is robust (0,883), significant (FDR) and not just the class.
+5. The decision can be localized by distributor and by class.
+6. The limits are declared and constrain interpretation.

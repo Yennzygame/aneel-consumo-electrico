@@ -1,26 +1,26 @@
 <#
 .SYNOPSIS
-    Reproduce el pipeline completo del proyecto ANEEL / IND2622.
+    Reproduces the full pipeline of the ANEEL / IND2622 project.
 
 .DESCRIPTION
-    Ejecuta, en orden:
-      1. Panel unidad x mes, matrices y features        (~1 min)
-      2. Diseno de experimentos de 504 corridas + MLflow (~3-4 min)
-      3. Modelo final, arquetipos, tests y 13 figuras    (~1 min)
-      4. Contexto de mercado cativo / libre / GD         (~1,5 min)
+    Runs, in order:
+      1. Unit x month panel, matrices and features        (~1 min)
+      2. Design of experiments with 504 runs + MLflow (~3-4 min)
+      3. Final model, archetypes, tests and 13 figures    (~1 min)
+      4. Captive / free / GD market context         (~1.5 min)
 
-    Los pasos son idempotentes: reutilizan artefactos existentes.
-    Con -Force se recalculan todos.
+    The steps are idempotent: they reuse existing artifacts.
+    With -Force, everything is recalculated.
 
 .PARAMETER Force
-    Fuerza el recalculo de todos los artefactos.
+    Forces recalculation of all artifacts.
 
 .PARAMETER Quick
-    Ejecuta un DoE reducido (util para probar el entorno). No sobrescribe
-    los resultados completos salvo que se combine con -Force.
+    Runs a reduced DoE (useful for testing the environment). Does not overwrite
+    the full results unless combined with -Force.
 
 .PARAMETER WithNotebooks
-    Ejecuta ademas los 5 notebooks de punta a punta (~10-15 min).
+    Also runs the 5 notebooks end to end (~10-15 min).
 
 .EXAMPLE
     .\run_all.ps1

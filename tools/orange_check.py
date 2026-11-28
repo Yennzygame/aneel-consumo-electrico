@@ -1,16 +1,16 @@
-"""Verificacion independiente del clustering con Orange 3.
+"""Independent verification of the clustering with Orange 3.
 
-Se ejecuta en un entorno aparte que tenga Orange instalado:
+Run in a separate environment that has Orange installed:
 
     py -3.14 -m venv .venv-orange
     .venv-orange\\Scripts\\python -m pip install orange3
     .venv-orange\\Scripts\\python tools\\orange_check.py
 
-1. Carga `aneel_orange_serie68_z.csv` (serie ya winsorizada y estandarizada por
-   fila) y corre el k-Means de Orange con k=3. Compara con la particion del
-   proyecto mediante ARI.
-2. Repite el clustering sobre los 19 descriptores con normalizacion por columna
-   de Orange, como control de una configuracion distinta.
+1. Loads `aneel_orange_serie68_z.csv` (series already winsorized and standardized
+   by row) and runs Orange's k-Means with k=3. Compares it with the project's
+   partition using ARI.
+2. Repeats the clustering on the 19 descriptors with Orange's column-wise
+   normalization, as a control for a different configuration.
 """
 from __future__ import annotations
 
@@ -55,7 +55,7 @@ def a_ari(labels_proyecto: np.ndarray, labels: np.ndarray) -> tuple[float, float
 def main() -> None:
     final = pd.read_csv(LABELS).set_index("unidad")
 
-    # --- 1. Replica del modelo final sobre la serie normalizada ---------------
+    # --- 1. Replication of the final model on the normalized series ----------
     df = pd.read_csv(SERIE_Z)
     xz = df[MESES].to_numpy(dtype=float)
     domain = Domain([ContinuousVariable(f"M{i+1:02d}") for i in range(len(MESES))])
@@ -67,7 +67,7 @@ def main() -> None:
 
     ari_serie, match_serie = a_ari(labels_proyecto, labels_serie)
 
-    # --- 2. Configuracion alternativa: descriptores + Normalize de Orange ----
+    # --- 2. Alternative configuration: descriptors + Orange Normalize -------
     odf = pd.read_csv(ORANGE)
     odomain = Domain([ContinuousVariable(c) for c in DESCRIPTORES])
     otable = Table.from_numpy(odomain, odf[DESCRIPTORES].to_numpy(dtype=float))

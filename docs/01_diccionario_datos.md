@@ -1,207 +1,206 @@
-# Diccionario de datos y decisiones de limpieza
+# Data dictionary and cleaning decisions
 
-**Proyecto:** arquetipos de consumo eléctrico del mercado cativo (ANEEL/SAMP)
-**Fuente:** datos abiertos del *Sistema de Acompanhamento do Mercado de Energia
+**Project:** electricity consumption archetypes of the cativo market (ANEEL/SAMP)
+**Source:** open data from the *Sistema de Acompanhamento do Mercado de Energia
 Elétrica* (SAMP), ANEEL.
-**Corte de generación:** 2026-10-15 (`DatGeracaoConjuntoDados`).
+**Generation cutoff:** 2026-10-15 (`DatGeracaoConjuntoDados`).
 
 ---
 
-## 1. Archivo crudo
+## 1. Raw file
 
-6 CSV anuales (`samp-2021.csv` … `samp-2026.csv`), separador `;`, codificación
-`latin1`, 18 columnas y **6.671.150 filas**.
+6 annual CSVs (`samp-2021.csv` … `samp-2026.csv`), separator `;`, encoding
+`latin1`, 18 columns and **6.671.150 rows**.
 
-| # | Columna | Tipo | Ejemplo | Uso en el proyecto |
+| # | Column | Type | Example | Use in the project |
 |---|---|---|---|---|
-| 1 | `DatGeracaoConjuntoDados` | fecha | 2026-10-15 | control de versión del corte |
-| 2 | `NumCNPJAgenteDistribuidora` | texto | 05914650000166 | identificación legal |
-| 3 | `SigAgenteDistribuidora` | texto | ERO | **clave de unidad** |
-| 4 | `NomAgenteDistribuidora` | texto | ENERGISA RONDONIA… | nombre legible |
-| 5 | `NomTipoMercado` | texto | Regular | **filtro** |
-| 6 | `DscModalidadeTarifaria` | texto | Convencional | contexto tarifario |
-| 7 | `DscSubGrupoTarifario` | texto | B2 | contexto tarifario |
-| 8 | `DscClasseConsumoMercado` | texto | Rural | **clave de unidad / clase** |
-| 9 | `DscSubClasseConsumidor` | texto | Não se aplica | no usado |
-| 10 | `DscDetalheConsumidor` | texto | Não se aplica | no usado |
-| 11 | `IdeNucleoCeg` | texto | 0 | no usado |
-| 12 | `NumCNPJAgenteAcessante` | texto | 37121669900 | no usado |
-| 13 | `NomAgenteAcessante` | texto | Não se aplica | no usado |
-| 14 | `DscPostoTarifario` | texto | Não se aplica | no usado |
-| 15 | `DscOpcaoEnergia` | texto | CATIVO | **filtro** |
-| 16 | `DscDetalheMercado` | texto | Número de consumidores | **selector de variable** |
-| 17 | `DatCompetencia` | fecha | 2021-10-01 | **eje temporal** |
-| 18 | `VlrMercado` | texto numérico | 100249,000000 | **valor** |
+| 1 | `DatGeracaoConjuntoDados` | date | 2026-10-15 | cutoff version control |
+| 2 | `NumCNPJAgenteDistribuidora` | text | 05914650000166 | legal identification |
+| 3 | `SigAgenteDistribuidora` | text | ERO | **unit key** |
+| 4 | `NomAgenteDistribuidora` | text | ENERGISA RONDONIA… | readable name |
+| 5 | `NomTipoMercado` | text | Regular | **filter** |
+| 6 | `DscModalidadeTarifaria` | text | Convencional | tariff context |
+| 7 | `DscSubGrupoTarifario` | text | B2 | tariff context |
+| 8 | `DscClasseConsumoMercado` | text | Rural | **unit / class key** |
+| 9 | `DscSubClasseConsumidor` | text | Não se aplica | not used |
+| 10 | `DscDetalheConsumidor` | text | Não se aplica | not used |
+| 11 | `IdeNucleoCeg` | text | 0 | not used |
+| 12 | `NumCNPJAgenteAcessante` | text | 37121669900 | not used |
+| 13 | `NomAgenteAcessante` | text | Não se aplica | not used |
+| 14 | `DscPostoTarifario` | text | Não se aplica | not used |
+| 15 | `DscOpcaoEnergia` | text | CATIVO | **filter** |
+| 16 | `DscDetalheMercado` | text | Número de consumidores | **variable selector** |
+| 17 | `DatCompetencia` | date | 2021-10-01 | **time axis** |
+| 18 | `VlrMercado` | numeric text | 100249,000000 | **value** |
 
-Cada fila cruda es una celda de un cubo: distribuidora × clase × tipo de mercado
-× opción de energía × detalle × mes. **No es un consumidor ni una observación
-independiente.**
+Each raw row is a cell of a cube: distributor × class × market type
+× energy option × detail × month. **It is neither a consumer nor an independent
+observation.**
 
 ---
 
-## 2. El problema de `VlrMercado`
+## 2. The `VlrMercado` problem
 
-`VlrMercado` es un contenedor genérico. Su unidad la define
+`VlrMercado` is a generic container. Its unit is defined by
 `DscDetalheMercado`:
 
-| Detalle (ejemplos) | Unidad | Uso |
+| Detail (examples) | Unit | Use |
 |---|---|---|
-| `Energia TUSD (kWh)` | kWh | **variable de consumo del proyecto** |
-| `Energia TE (kWh)` | kWh | mismo kWh que TUSD; **no sumar** |
-| `Receita Energia (R$)`, `ICMS (R$)`, `PIS/PASEP (R$)`, `COFINS (R$)` | R$ | contexto monetario |
-| `Demanda Faturada (kW)`, `Demanda Contratada kW`, `Ultrapassagem Demanda (kW)` | kW | contexto de potencia |
-| `Desconto Demanda %`, `Desconto de energia compensada %` | % | excluido |
-| `Número de consumidores`, `Número de Consumidores` | conteo | contexto / filtro de tamaño |
+| `Energia TUSD (kWh)` | kWh | **project consumption variable** |
+| `Energia TE (kWh)` | kWh | same kWh as TUSD; **do not sum** |
+| `Receita Energia (R$)`, `ICMS (R$)`, `PIS/PASEP (R$)`, `COFINS (R$)` | R$ | monetary context |
+| `Demanda Faturada (kW)`, `Demanda Contratada kW`, `Ultrapassagem Demanda (kW)` | kW | power context |
+| `Desconto Demanda %`, `Desconto de energia compensada %` | % | excluded |
+| `Número de consumidores`, `Número de Consumidores` | count | context / size filter |
 
-**Decisión.** Para consumo se usa **solo** `Energia TUSD (kWh)`. Sumar TE y TUSD
-duplica el kWh; sumar R$, kW, % y conteos produce un número sin unidad.
+**Decision.** For consumption, **only** `Energia TUSD (kWh)` is used. Adding TE and TUSD
+doubles the kWh; adding R$, kW, % and counts produces a number without a unit.
 
-### 2.1 Detalle sensible a mayúsculas
+### 2.1 Case-sensitive detail
 
-ANEEL publica dos etiquetas casi idénticas:
+ANEEL publishes two nearly identical labels:
 
-- `Número de consumidores` (minúscula): usada por el mercado **CATIVO**.
-- `Número de Consumidores` (mayúscula): usada por **LIVRE, GERAÇÃO,
-  DISTRIBUIÇÃO, SUPRIMENTO** y por la clase `Não se aplica`.
+- `Número de consumidores` (lowercase): used by the **CATIVO** market.
+- `Número de Consumidores` (capitalized): used by **LIVRE, GERAÇÃO,
+  DISTRIBUIÇÃO, SUPRIMENTO** and by the `Não se aplica` class.
 
-Normalizar todo a minúsculas mezclaría universos distintos y duplicaría el conteo
-de consumidores. Por eso el pipeline **no** normaliza `DscDetalheMercado`; filtra
-primero `Regular + CATIVO` y luego busca la etiqueta exacta.
+Normalizing everything to lowercase would mix distinct universes and double-count
+consumers. Therefore the pipeline does **not** normalize `DscDetalheMercado`; it
+first filters `Regular + CATIVO` and then looks for the exact label.
 
 ---
 
-## 3. Filtros aplicados (en orden)
+## 3. Filters applied (in order)
 
-| Paso | Regla | Filas resultantes |
+| Step | Rule | Resulting rows |
 |---|---|---:|
-| 0 | Leer 6 CSV | 6.671.150 |
+| 0 | Read 6 CSVs | 6.671.150 |
 | 1 | `NomTipoMercado == "Regular"` | — |
 | 2 | `DscOpcaoEnergia == "CATIVO"` | 2.116.425 |
 | 3 | `DscDetalheMercado == "Energia TUSD (kWh)"` | 302.717 |
-| 4 | Agregar por distribuidora × clase × mes | 55.140 celdas de panel |
-| 5 | Conservar 7 clases de mercado | 734 unidades |
-| 6 | Cobertura ≥ 95 % y huecos imputables ≤ 2 meses | **700 unidades** |
-| 7 | Ventana 2021-01 … 2026-08 | 68 meses |
+| 4 | Aggregate by distributor × class × month | 55.140 panel cells |
+| 5 | Keep 7 market classes | 734 units |
+| 6 | Coverage ≥ 95 % and imputable gaps ≤ 2 months | **700 units** |
+| 7 | Window 2021-01 … 2026-08 | 68 months |
 
-**Por qué se excluyen otros tipos de mercado**
+**Why other market types are excluded**
 
-- `Refaturamento - Regular`: ajustes contables, no consumo del período.
-- `Sistema de Compensação GD I/II/III`: generación distribuida; se analiza aparte
-  como contexto, no como consumo cativo.
-- `Sistema Isolado / Individual`: mercados no conectados a la red de distribución.
-- `RTE`: registro de transacciones especiales.
+- `Refaturamento - Regular`: accounting adjustments, not consumption for the period.
+- `Sistema de Compensação GD I/II/III`: distributed generation; analyzed separately
+  as context, not as cativo consumption.
+- `Sistema Isolado / Individual`: markets not connected to the distribution grid.
+- `RTE`: special transaction records.
 
-**Por qué se excluye 2026-09**
+**Why 2026-09 is excluded**
 
-El corte del 2026-10-15 deja septiembre con 2,4 TWh frente a ~20 TWh de un mes
-completo (22.741 filas frente a ~121.000). Incluirlo introduciría una caída
-artificial al final de todas las series.
+The 2026-10-15 cutoff leaves September with 2,4 TWh versus ~20 TWh for a full
+month (22.741 rows versus ~121.000). Including it would introduce an artificial
+drop at the end of every series.
 
 ---
 
-## 4. Clases de consumo
+## 4. Consumption classes
 
-Se conservan 7 clases que representan mercado atendido:
+Seven classes representing served market are kept:
 
 ```
 Residencial, Comercial, Industrial, Rural,
 Poder público, Iluminação pública, Serviço público
 ```
 
-Se excluyen:
+Excluded:
 
-- `Não se aplica`: agregados administrativos sin clase.
-- `Consumo próprio`: energía consumida por la propia distribuidora, no mercado
-  atendido.
+- `Não se aplica`: administrative aggregates without a class.
+- `Consumo próprio`: energy consumed by the distributor itself, not served market.
 
-Se unifica `Serviço Público` → `Serviço público` (diferencia de capitalización).
+`Serviço Público` → `Serviço público` is unified (capitalization difference).
 
 ---
 
-## 5. Panel procesado (`data/processed/painel_mensal.csv`)
+## 5. Processed panel (`data/processed/painel_mensal.csv`)
 
-| Columna | Unidad | Descripción |
+| Column | Unit | Description |
 |---|---|---|
-| `unidad` | texto | `agente \| clase` |
-| `agente` | texto | `SigAgenteDistribuidora` |
-| `clase` | texto | clase de consumo normalizada |
-| `mes` | `YYYY-MM` | mes de competencia |
-| `consumo_mwh` | MWh | suma de `Energia TUSD (kWh)` / 1000 |
-| `n_consumidores` | conteo | `Número de consumidores` (solo cativo) |
+| `unidad` | text | `agente \| clase` |
+| `agente` | text | `SigAgenteDistribuidora` |
+| `clase` | text | normalized consumption class |
+| `mes` | `YYYY-MM` | reference month |
+| `consumo_mwh` | MWh | sum of `Energia TUSD (kWh)` / 1000 |
+| `n_consumidores` | count | `Número de consumidores` (cativo only) |
 
-**Calidad del panel**
+**Panel quality**
 
-- 55.140 filas, 833 unidades, 105 agentes, 2021-01 a 2026-09.
-- 0 valores negativos de energía (los 664.448 negativos del crudo están en R$).
-- 3 valores nulos de consumo (se resuelven o excluyen en la matriz).
-- 1.603,3 TWh totales; 1.587,2 TWh en las 700 unidades incluidas.
+- 55.140 rows, 833 units, 105 agents, 2021-01 to 2026-09.
+- 0 negative energy values (the 664.448 negatives in the raw data are in R$).
+- 3 null consumption values (resolved or excluded in the matrix).
+- 1.603,3 TWh total; 1.587,2 TWh in the 700 included units.
 
 ---
 
-## 6. Matrices y features
+## 6. Matrices and features
 
 ### 6.1 `matriz_serie68_mwh.csv`
 
-700 filas × 68 columnas (`2021-01` … `2026-08`), valores en MWh. Huecos internos
-de hasta 2 meses interpolados linealmente; si queda un NaN, la unidad se excluye.
+700 rows × 68 columns (`2021-01` … `2026-08`), values in MWh. Internal gaps
+of up to 2 months interpolated linearly; if a NaN remains, the unit is excluded.
 
 ### 6.2 `matriz_estacional12_mwh.csv`
 
-700 filas × 12 columnas (`M01` … `M12`): promedio de cada mes calendario. Captura
-estacionalidad, pierde evolución.
+700 rows × 12 columns (`M01` … `M12`): average of each calendar month. Captures
+seasonality, loses evolution.
 
 ### 6.3 `descriptores.csv`
 
-19 descriptores de forma + metadatos de tamaño. Definiciones (sea $y_t$ la serie
-de la unidad, $\bar y$ su media, $T=68$):
+19 shape descriptors + size metadata. Definitions (let $y_t$ be the unit's
+series, $\bar y$ its mean, $T=68$):
 
-| Descriptor | Fórmula / definición | Interpretación |
+| Descriptor | Formula / definition | Interpretation |
 |---|---|---|
-| `cv` | $\sigma(y)/\bar y$ | volatilidad relativa |
-| `tendencia_pct_mes` | $\hat\beta_{OLS}/\bar y \times 100$ | cambio porcentual mensual |
-| `tendencia_r2` | $R^2$ de la regresión lineal | fuerza de la tendencia |
-| `amplitud_estacional` | $(\max_m \bar y_m - \min_m \bar y_m)/\bar y$ | rango estacional relativo |
-| `fuerza_estacionalidad` | $\mathrm{Var}(\hat y^{est}_t)/\mathrm{Var}(y_t)$ | cuánto explica la estacionalidad |
-| `ac1` | correlación $y_t, y_{t-1}$ | persistencia mensual |
-| `ac12` | correlación $y_t, y_{t-12}$ | persistencia anual |
-| `yoy_media` | media de $y_t/y_{t-12}-1$ | crecimiento año contra año |
-| `yoy_std` | desviación de esa serie | inestabilidad del crecimiento |
-| `drawdown_max` | $\max_t (1-y_t/\max_{s\le t} y_s)$ | mayor caída desde un máximo |
-| `rango_p90_p10` | $(P_{90}-P_{10})/\bar y$ | dispersión robusta |
-| `iqr_relativo` | $(P_{75}-P_{25})/\bar y$ | dispersión robusta |
-| `share_bajo_80` | fracción de meses con $y_t<0{,}8\bar y$ | tiempo en valle |
-| `share_alto_120` | fracción de meses con $y_t>1{,}2\bar y$ | tiempo en pico |
-| `crecimiento_12m` | $\overline{y}_{[T-11,T]}/\overline{y}_{[1,12]}-1$ | cambio de régimen |
-| `pico_sin`, `pico_cos` | $\sin/\cos(2\pi(m_{pico}-1)/12)$ | mes de máximo, circular |
-| `valle_sin`, `valle_cos` | idem para el mínimo | mes de mínimo, circular |
-| `total_mwh` | suma de la serie | tamaño (no entra al clustering) |
-| `consumidores_medios` | promedio mensual | tamaño de base (no entra) |
+| `cv` | $\sigma(y)/\bar y$ | relative volatility |
+| `tendencia_pct_mes` | $\hat\beta_{OLS}/\bar y \times 100$ | monthly percentage change |
+| `tendencia_r2` | $R^2$ of the linear regression | strength of the trend |
+| `amplitud_estacional` | $(\max_m \bar y_m - \min_m \bar y_m)/\bar y$ | relative seasonal range |
+| `fuerza_estacionalidad` | $\mathrm{Var}(\hat y^{est}_t)/\mathrm{Var}(y_t)$ | how much seasonality explains |
+| `ac1` | correlation $y_t, y_{t-1}$ | monthly persistence |
+| `ac12` | correlation $y_t, y_{t-12}$ | annual persistence |
+| `yoy_media` | mean of $y_t/y_{t-12}-1$ | year-over-year growth |
+| `yoy_std` | standard deviation of that series | instability of growth |
+| `drawdown_max` | $\max_t (1-y_t/\max_{s\le t} y_s)$ | largest drop from a maximum |
+| `rango_p90_p10` | $(P_{90}-P_{10})/\bar y$ | robust dispersion |
+| `iqr_relativo` | $(P_{75}-P_{25})/\bar y$ | robust dispersion |
+| `share_bajo_80` | fraction of months with $y_t<0{,}8\bar y$ | time in a trough |
+| `share_alto_120` | fraction of months with $y_t>1{,}2\bar y$ | time at a peak |
+| `crecimiento_12m` | $\overline{y}_{[T-11,T]}/\overline{y}_{[1,12]}-1$ | regime change |
+| `pico_sin`, `pico_cos` | $\sin/\cos(2\pi(m_{pico}-1)/12)$ | month of maximum, circular |
+| `valle_sin`, `valle_cos` | idem for the minimum | month of minimum, circular |
+| `total_mwh` | sum of the series | size (not used in clustering) |
+| `consumidores_medios` | monthly average | base size (not used) |
 
-**Por qué el tamaño queda fuera del clustering.** Si `total_mwh` entrara, KMeans
-separaría grandes de pequeños y el resultado no describiría comportamiento. El
-tamaño se usa después para ponderar el impacto económico de cada arquetipo.
+**Why size is excluded from clustering.** If `total_mwh` were included, KMeans
+would separate large from small and the result would not describe behavior. Size
+is used afterwards to weight the economic impact of each archetype.
 
 ### 6.4 PCA
 
-`pca_serie68.csv`: 10 componentes sobre la serie estandarizada por fila.
-`pca_varianza.csv`: varianza explicada y acumulada.
-`pca_estacional12.csv`: 6 componentes sobre el perfil estacional.
+`pca_serie68.csv`: 10 components on the row-standardized series.
+`pca_varianza.csv`: explained and cumulative variance.
+`pca_estacional12.csv`: 6 components on the seasonal profile.
 
 ---
 
-## 7. Reglas de calidad y trazabilidad
+## 7. Quality and traceability rules
 
-1. **Parseo brasileño:** los valores usan coma decimal y punto de miles
-   (`1.234,56`). `parse_br` elimina puntos solo si hay coma.
-2. **Formato inválido:** 54.767 celdas (0,8 %) no son numéricas y se convierten en
-   NaN; no se imputan a nivel crudo.
-3. **Duplicados:** se agregan con `sum` por distribuidora × clase × mes; no se
-   eliminan filas a ciegas.
-4. **Negativos:** se conservan en R$ (ajustes), pero se verifica que energía no
-   tenga negativos (0 casos).
-5. **Cobertura:** se mide antes de imputar; el umbral es 95 % de 68 meses.
-6. **Ventana:** se recorta después de construir el panel para no perder meses
-   anteriores al inicio del análisis.
-7. **Semilla:** 42 para KMeans, PCA, submuestreo y figuras.
-8. **Versionado:** cada corrida registra parámetros, métricas y etiquetas en
+1. **Brazilian parsing:** values use a decimal comma and thousands dot
+   (`1.234,56`). `parse_br` removes dots only when there is a comma.
+2. **Invalid format:** 54.767 cells (0,8 %) are non-numeric and become NaN; they
+   are not imputed at the raw level.
+3. **Duplicates:** aggregated with `sum` by distributor × class × month; rows are
+   not dropped blindly.
+4. **Negatives:** kept in R$ (adjustments), but energy is verified to have no
+   negatives (0 cases).
+5. **Coverage:** measured before imputation; the threshold is 95 % of 68 months.
+6. **Window:** trimmed after building the panel so months prior to the start of
+   the analysis are not lost.
+7. **Seed:** 42 for KMeans, PCA, subsampling and figures.
+8. **Versioning:** each run records parameters, metrics and labels in
    MLflow (`mlflow.db`).

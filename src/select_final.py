@@ -1,10 +1,10 @@
-"""Seleccion del modelo final, caracterizacion y artefactos de decision.
+"""Final model selection, characterization and decision artifacts.
 
-Entradas : reports/tables/doe_resultados.csv
-Salidas  : reports/tables/final_*.csv, reports/figures/*.png,
-           reports/orange/aneel_orange.csv, models/modelo_final.joblib
+Inputs : reports/tables/doe_resultados.csv
+Outputs: reports/tables/final_*.csv, reports/figures/*.png,
+         reports/orange/aneel_orange.csv, models/modelo_final.joblib
 
-Uso:
+Usage:
     python -m src.select_final --run-key "serie68|z_fila|kmeans|k3"
     python -m src.select_final --auto
 """
@@ -64,7 +64,7 @@ PALETA = [
 
 
 # ---------------------------------------------------------------------------
-# Utilidades estadisticas
+# Statistical utilities
 # ---------------------------------------------------------------------------
 
 
@@ -93,13 +93,13 @@ def bh_fdr(pvals: list[float]) -> list[float]:
 
 
 # ---------------------------------------------------------------------------
-# Seleccion
+# Selection
 # ---------------------------------------------------------------------------
 
 
 def puntuar_doe(df: pd.DataFrame) -> pd.DataFrame:
     d = df.copy()
-    # Filtros de interpretabilidad y calidad minima
+    # Interpretability and minimum quality filters
     d = d[(d["k"] >= 3) & (d["k"] <= 6)]
     d = d[d["min_cluster_share"] >= 0.03]
     d = d[d["n_singletons"] == 0]
@@ -136,18 +136,18 @@ def refit(run_key: str, datos: dict[str, pd.DataFrame]):
 
 
 # ---------------------------------------------------------------------------
-# Nombres de clusters
+# Cluster names
 # ---------------------------------------------------------------------------
 
 
 def nombrar_clusters(perfil: pd.DataFrame) -> dict[int, str]:
-    """Nombres basados en la evidencia, no en supuestos previos.
+    """Names based on evidence, not on prior assumptions.
 
-    Orden de decision:
-      1. Contraccion sostenida: tendencia negativa fuerte y crecimiento negativo.
-      2. Crecimiento acelerado: mayor crecimiento entre los clusters restantes.
-      3. Estacional-volatil: mayor volatilidad entre los restantes.
-      4. Base estable: el resto.
+    Decision order:
+      1. Contraccion sostenida: strong negative trend and negative growth.
+      2. Crecimiento acelerado: highest growth among the remaining clusters.
+      3. Estacional-volatil: highest volatility among the remaining ones.
+      4. Base estable: the rest.
     """
     vol = perfil["cv"].rank(pct=True) + perfil["amplitud_estacional"].rank(pct=True)
     nombres: dict[int, str] = {}
@@ -167,8 +167,8 @@ def nombrar_clusters(perfil: pd.DataFrame) -> dict[int, str]:
             nombres[idx] = "Crecimiento acelerado"
             restantes.remove(idx)
 
-    # Solo asignar "Estacional-volatil" si quedan al menos dos clusters por
-    # nombrar; con k=3 el cluster restante es la base estable.
+    # Only assign "Estacional-volatil" if at least two clusters remain to be
+    # named; with k=3 the remaining cluster is the stable base.
     if len(restantes) > 1:
         idx = int(vol.loc[restantes].idxmax())
         nombres[idx] = "Estacional-volátil"
@@ -180,7 +180,7 @@ def nombrar_clusters(perfil: pd.DataFrame) -> dict[int, str]:
 
 
 # ---------------------------------------------------------------------------
-# Graficos
+# Figures
 # ---------------------------------------------------------------------------
 
 
@@ -285,7 +285,7 @@ def fig_doe(df: pd.DataFrame, final_key: str) -> None:
               title_fontsize=7, frameon=False, loc="upper left")
     guardar(fig, "03_doe_calidad_estabilidad.png")
 
-    # Heatmap resumen por representacion y k (mejor score por celda)
+    # Summary heatmap by representation and k (best score per cell)
     piv = (
         df.groupby(["representacion", "k"])["silhouette_ref"]
         .max()
@@ -507,7 +507,7 @@ def fig_estabilidad(aris: np.ndarray, media: float) -> None:
 
 
 # ---------------------------------------------------------------------------
-# Principal
+# Main
 # ---------------------------------------------------------------------------
 
 
@@ -529,8 +529,8 @@ def ejecutar(run_key: str | None = None, auto: bool = True) -> dict:
     datos = cargar_datos()
     serie = datos["serie68"]
     meta = pd.read_csv(C.PROCESSED_DIR / "unidades_meta.csv", index_col=0)
-    # Descriptores completos (incluyen agente, clase y tamano para interpretar;
-    # el clustering usa solo DESCRIPTORES_CLUSTER via datos["descriptores"]).
+    # Full descriptors (include agent, class and size for interpretation;
+    # clustering uses only DESCRIPTORES_CLUSTER via datos["descriptores"]).
     desc = pd.read_csv(C.PROCESSED_DIR / "descriptores.csv", index_col=0)
     pca = pd.read_csv(C.PROCESSED_DIR / "pca_serie68.csv", index_col=0)
     var = pd.read_csv(C.PROCESSED_DIR / "pca_varianza.csv")
@@ -540,7 +540,7 @@ def ejecutar(run_key: str | None = None, auto: bool = True) -> dict:
     X, labels, inercia, rep, esc, algo, k = refit(run_key, datos)
     labels = pd.Series(labels, index=X.index, name="cluster")
 
-    # Perfil por cluster
+    # Profile per cluster
     df = desc.copy()
     df["cluster"] = labels
     perfil = df.groupby("cluster").agg(
@@ -559,7 +559,7 @@ def ejecutar(run_key: str | None = None, auto: bool = True) -> dict:
     nombres = nombrar_clusters(perfil)
     perfil["nombre"] = perfil.index.map(nombres)
 
-    # Tabla de clusters
+    # Cluster table
     tabla = perfil.copy()
     tabla["clases_top"] = [
         ", ".join(
@@ -587,7 +587,7 @@ def ejecutar(run_key: str | None = None, auto: bool = True) -> dict:
     ]
     tabla.to_csv(C.TABLES_DIR / "final_perfil_clusters.csv", encoding="utf-8-sig")
 
-    # Pruebas estadisticas por descriptor
+    # Statistical tests per descriptor
     filas = []
     for col in DESCRIPTORES_CLUSTER:
         grupos = [
@@ -608,11 +608,11 @@ def ejecutar(run_key: str | None = None, auto: bool = True) -> dict:
         C.TABLES_DIR / "final_tests_descriptores.csv", index=False, encoding="utf-8-sig"
     )
 
-    # Clase x cluster
+    # Class x cluster
     v, pv, tabla_clase = cramers_v(labels, df["clase"])
     tabla_clase.to_csv(C.TABLES_DIR / "final_clase_x_cluster.csv", encoding="utf-8-sig")
 
-    # Robustez: quitar el efecto medio de la clase y re-clusterizar
+    # Robustness: remove the class mean effect and re-cluster
     X_adj = X.copy()
     clases = df["clase"].reindex(X_adj.index)
     for clase in clases.unique():
@@ -623,7 +623,7 @@ def ejecutar(run_key: str | None = None, auto: bool = True) -> dict:
     ari_ajuste = adjusted_rand_score(labels, labels_adj)
     v_adj, pv_adj, _ = cramers_v(labels_adj, clases)
 
-    # Estabilidad final (100 submuestras)
+    # Final stability (100 subsamples)
     media_est, std_est = estabilidad_submuestreo(
         X.to_numpy(dtype=float), algo, k, labels.to_numpy(), n_rep=100
     )
@@ -640,7 +640,7 @@ def ejecutar(run_key: str | None = None, auto: bool = True) -> dict:
         aris.append(adjusted_rand_score(labels.to_numpy()[te], lab_te))
     aris = np.array(aris)
 
-    # Exposicion por distribuidora
+    # Exposure per distributor
     expo_df = meta.loc[labels.index].copy()
     expo_df["cluster"] = labels
     total_agente = expo_df.groupby("agente")["total_mwh"].sum()
@@ -685,7 +685,7 @@ def ejecutar(run_key: str | None = None, auto: bool = True) -> dict:
         C.TABLES_DIR / "final_exposicion_distribuidoras.csv", encoding="utf-8-sig"
     )
 
-    # Etiquetas y artefactos
+    # Labels and artifacts
     out = pd.DataFrame(
         {
             "unidad": labels.index,
@@ -700,7 +700,7 @@ def ejecutar(run_key: str | None = None, auto: bool = True) -> dict:
     out = out.merge(pca[["PC1", "PC2", "PC3"]], left_on="unidad", right_index=True, how="left")
     out.to_csv(C.TABLES_DIR / "final_labels.csv", index=False, encoding="utf-8-sig")
 
-    # Representantes (mas cercanos al centroide en el espacio de clustering)
+    # Representatives (closest to the centroid in the clustering space)
     Xdf = X.copy()
     reps = []
     for c in sorted(labels.unique()):
@@ -713,7 +713,7 @@ def ejecutar(run_key: str | None = None, auto: bool = True) -> dict:
         C.TABLES_DIR / "final_representantes.csv", index=False, encoding="utf-8-sig"
     )
 
-    # Resumen JSON
+    # JSON summary
     resumen = {
         "run_key": run_key,
         "representacion": rep,
@@ -737,7 +737,7 @@ def ejecutar(run_key: str | None = None, auto: bool = True) -> dict:
     with open(C.TABLES_DIR / "final_resumen.json", "w", encoding="utf-8") as f:
         json.dump(resumen, f, ensure_ascii=False, indent=2, default=float)
 
-    # Modelo serializable
+    # Serializable model
     joblib.dump(
         {
             "run_key": run_key,
@@ -752,7 +752,7 @@ def ejecutar(run_key: str | None = None, auto: bool = True) -> dict:
         C.MODELS_DIR / "modelo_final.joblib",
     )
 
-    # Figuras
+    # Figures
     fig_cobertura()
     fig_unidades(meta, labels)
     fig_doe(res, run_key)
@@ -765,7 +765,7 @@ def ejecutar(run_key: str | None = None, auto: bool = True) -> dict:
     fig_exposicion(expo, labels, nombres)
     fig_estabilidad(aris, float(np.mean(aris)))
 
-    # Export para Orange
+    # Export for Orange
     orange = out.copy()
     est = pd.read_csv(C.PROCESSED_DIR / "matriz_estacional12_mwh.csv", index_col=0)
     orange = orange.merge(est.add_prefix("est_"), left_on="unidad",
@@ -779,8 +779,8 @@ def ejecutar(run_key: str | None = None, auto: bool = True) -> dict:
     serie_out.reset_index(drop=True).to_csv(
         C.ORANGE_DIR / "aneel_orange_serie68.csv", index=False, encoding="utf-8-sig"
     )
-    # Version normalizada (winsor + z por fila): permite replicar el modelo final
-    # en Orange con File -> k-Means, sin depender de normalizacion por columna.
+    # Normalized version (winsor + row z-score): allows replicating the final model
+    # in Orange with File -> k-Means, without relying on column normalization.
     serie_z = X.copy()
     serie_z.insert(0, "cluster_nombre", labels.reindex(serie_z.index).map(nombres).values)
     serie_z.insert(0, "cluster", labels.reindex(serie_z.index).values)

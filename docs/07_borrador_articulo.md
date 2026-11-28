@@ -1,39 +1,38 @@
-# Arquetipos de comportamiento temporal del consumo eléctrico en el mercado cativo brasileño: un marco reproducible de clustering y selección de modelos
+# Temporal behavior archetypes of electricity consumption in the Brazilian captive market: a reproducible framework for clustering and model selection
 
 **Ronald Alvarez · Yennzy Barrera**
 
 IND2622 — Ciência de Dados para Processos de Negócio, PUC-Rio
 
-*Borrador para SBPO / ENEGEP — extensión objetivo ≤ 15 páginas*
+*Draft for SBPO / ENEGEP — target length ≤ 15 pages*
 
 ---
 
-## Resumen
+## Summary
 
-El mercado cativo regulado brasileño perdió 12,8 % de su consumo mensual entre
-2021 y los últimos doce meses observados, mientras el mercado libre creció 33,3 %
-y la generación distribuida se multiplicó por 8,7. Este trabajo pregunta qué
-arquetipos de comportamiento temporal existen dentro de ese mercado y cómo se
-traducen en decisiones para las distribuidoras. La unidad de análisis es el
-segmento `distribuidora × clase de consumo`, observado como una serie mensual de
-68 meses (2021-01 a 2026-08) construida a partir de los datos abiertos del SAMP
-de ANEEL. Se diseña un experimento factorial de 504 corridas (18 pipelines de
-representación y escalado × 4 algoritmos × k = 2…8), registrado en MLflow, con
-métricas calculadas tanto en el espacio de cada pipeline como en un espacio de
-referencia común de 68 dimensiones y con estabilidad medida por submuestreo
-80/20. El modelo seleccionado —serie completa, winsorización y estandarización
-por fila, KMeans, k = 3— alcanza silhouette 0,2635, estabilidad ARI 0,883 con 100
-repeticiones y tres arquetipos interpretables: contracción sostenida (366
-segmentos, 39,7 % del consumo), base estable (187; 44,7 %) y crecimiento
-acelerado (147; 15,6 %). La asociación con la clase de consumo es fuerte
-(Cramér's V = 0,568), pero sobrevive estructura propia tras remover el efecto
-medio de la clase (V = 0,195; ARI = 0,333). La contracción es compatible con la
-migración al mercado libre y con la autogeneración, no con un error de medición.
-El aporte es metodológico y aplicado: un marco reproducible de comparación de
-representaciones y una lectura de exposición del cativo por distribuidora.
+The Brazilian regulated captive market lost 12,8 % of its monthly consumption
+between 2021 and the last twelve observed months, while the free market grew
+33,3 % and distributed generation increased 8,7-fold. This paper asks which
+temporal behavior archetypes exist within that market and how they translate into
+decisions for distribution utilities. The unit of analysis is the
+`distribuidora × clase de consumo` segment, observed as a 68-month monthly series
+(2021-01 to 2026-08) built from ANEEL's open SAMP data. We design a factorial
+experiment of 504 runs (18 representation and scaling pipelines × 4 algorithms ×
+k = 2…8), tracked in MLflow, with metrics computed both in each pipeline's own
+space and in a common 68-dimensional reference space, and with stability measured
+by 80/20 subsampling. The selected model —full series, winsorization and row-wise
+standardization, KMeans, k = 3— reaches silhouette 0,2635, ARI stability 0,883
+over 100 repetitions, and three interpretable archetypes: sustained contraction
+(366 segments, 39,7 % of consumption), stable base (187; 44,7 %), and accelerated
+growth (147; 15,6 %). Association with consumption class is strong (Cramér's V =
+0,568), but own structure survives after removing the class mean effect (V =
+0,195; ARI = 0,333). Contraction is consistent with migration to the free market
+and self-generation, not with a measurement error. The contribution is
+methodological and applied: a reproducible framework for comparing
+representations and a captive-market exposure view by utility.
 
-**Palabras clave:** clustering de series temporales; mercado eléctrico; datos
-abiertos; diseño de experimentos; ANEEL.
+**Keywords:** time-series clustering; electricity market; open data; design of
+experiments; ANEEL.
 
 ## Abstract
 
@@ -63,120 +62,118 @@ experiments; ANEEL.
 
 ---
 
-## 1. Introducción
+## 1. Introduction
 
-El sector eléctrico brasileño se organiza en dos ambientes de contratación: el
-ambiente de contratación regulada (ACR), donde el consumidor permanece *cativo*
-de su distribuidora, y el ambiente de contratación libre (ACL), donde puede
-negociar directamente con generadores y comercializadores. Desde 2021, la
-expansión del ACL y de la generación distribuida (GD) modificó la composición
-del mercado que las distribuidoras facturan. La pregunta relevante para la
-gestión no es solo cuánto cae el cativo en agregado, sino **qué segmentos caen,
-cuáles se mantienen y cuáles crecen**, y con qué intensidad.
+The Brazilian electricity sector is organized into two contracting environments:
+the regulated contracting environment (ACR), where the consumer remains *cativo*
+to their utility, and the free contracting environment (ACL), where they can
+negotiate directly with generators and retailers. Since 2021, the expansion of
+the ACL and of distributed generation (GD) has changed the composition of the
+market billed by utilities. The relevant management question is not only how much
+the cativo falls in aggregate, but **which segments fall, which remain stable,
+and which grow**, and with what intensity.
 
-La literatura de *load profiling* responde preguntas de forma para clientes
-individuales con curvas horarias o diarias (Chicco, 2012; Haben et al., 2016).
-La literatura de clustering de series temporales ofrece el marco de
-representación, distancia y validación (Liao, 2005; Aghabozorgi et al., 2015),
-pero rara vez se aplica a segmentos agregados de mercado con horizonte
-plurianual. Los datos abiertos de ANEEL permiten ese ejercicio: el Sistema de
-Acompanhamento do Mercado de Energia Elétrica (SAMP) publica mensualmente el
-mercado por distribuidora, clase de consumo, tipo de mercado y detalle.
+The *load profiling* literature addresses shape questions for individual
+customers using hourly or daily curves (Chicco, 2012; Haben et al., 2016). The
+time-series clustering literature provides the framework for representation,
+distance, and validation (Liao, 2005; Aghabozorgi et al., 2015), but it is rarely
+applied to aggregated market segments over a multi-year horizon. ANEEL's open
+data makes this exercise possible: the Sistema de Acompanhamento do Mercado de
+Energia Elétrica (SAMP) publishes monthly market data by utility, consumption
+class, market type, and detail.
 
-Este trabajo se pregunta:
+This paper asks:
 
-> ¿Qué arquetipos de comportamiento temporal se pueden identificar
-> empíricamente en el mercado cativo brasileño, con independencia de la escala
-> de consumo, y qué implican para la gestión de las distribuidoras?
+> Which temporal behavior archetypes can be identified empirically in the
+> Brazilian captive market, independently of consumption scale, and what do they
+> imply for utility management?
 
-Responderla exige tres decisiones que la literatura trata por separado y que
-aquí se integran: (i) definir una unidad de análisis auditable; (ii) comparar
-sistemáticamente representaciones y algoritmos en lugar de elegir uno; y (iii)
-verificar que la partición no sea un reflejo de la clase de consumo ni un
-artefacto de normalización.
+Answering it requires three decisions that the literature treats separately and
+that are integrated here: (i) define an auditable unit of analysis; (ii)
+systematically compare representations and algorithms instead of choosing one;
+and (iii) verify that the partition is neither a reflection of consumption class
+nor a normalization artifact.
 
-Las contribuciones son:
+The contributions are:
 
-1. **Empírica.** Evidencia de tres arquetipos estables en el cativo brasileño y
-   de una contracción extendida compatible con la migración al libre y la GD.
-2. **Metodológica.** Un diseño factorial de 504 corridas con evaluación en
-   espacio común, estabilidad por remuestreo y ranking multicriterio explícito.
-3. **Aplicada.** Una matriz de decisión y una vista de exposición del cativo por
-   distribuidora que traduce el arquetipo en prioridad de gestión.
-4. **Reproducibilidad.** Pipeline, notebooks, tracking de experimentos, figuras
-   y tablas regenerables con semilla fija.
+1. **Empirical.** Evidence of three stable archetypes in the Brazilian captive
+   market and of widespread contraction consistent with migration to the free
+   market and GD.
+2. **Methodological.** A factorial design of 504 runs with evaluation in a common
+   space, stability by resampling, and an explicit multicriteria ranking.
+3. **Applied.** A decision matrix and a captive-market exposure view by utility
+   that translates archetypes into management priorities.
+4. **Reproducibility.** Pipeline, notebooks, experiment tracking, and regenerable
+   figures and tables with a fixed seed.
 
-El resto del artículo se organiza así: la sección 2 discute trabajos
-relacionados; la 3 describe datos y unidad de análisis; la 4 presenta el diseño
-experimental y las métricas; la 5 reporta resultados; la 6 discute
-implicaciones; la 7 declara amenazas a la validez; la 8 concluye.
-
----
-
-## 2. Trabajos relacionados
-
-**Clustering de curvas de carga.** Chicco (2012) muestra que la normalización y
-la medida de distancia pesan tanto como el algoritmo en la calidad del
-agrupamiento de perfiles eléctricos. Chicco et al. (2006) comparan técnicas de
-clasificación de clientes y concluyen que representaciones adecuadas producen
-particiones similares con algoritmos distintos. Rhodes et al. (2014) y Haben et
-al. (2016) aplican clustering a perfiles residenciales y discuten sensibilidad
-a la normalización y estabilidad de los grupos. Esa literatura trabaja con
-clientes individuales y curvas horarias; aquí la unidad es un agregado de
-mercado con granularidad mensual.
-
-**Clustering de series temporales.** Liao (2005) y Aghabozorgi et al. (2015)
-sistematizan representación, distancia, prototipo y validación. Paparrizos y
-Gravano (2015) proponen *k-Shape* para alinear series; en este problema las
-series están alineadas por mes calendario y normalizadas, por lo que el desfase
-arbitrario que motiva el alineamiento dinámico no aparece. Teeraratkul et al.
-(2017) refuerzan que la forma normalizada es una representación válida y
-predictiva.
-
-**Selección y estabilidad.** Ben-David et al. (2006) advierten que la
-estabilidad por sí sola no identifica el número correcto de grupos; Hennig
-(2007) y von Luxburg (2010) ofrecen marcos de evaluación por remuestreo;
-Milligan y Cooper (1985) muestran que ningún criterio domina en todos los
-escenarios. De ahí que este trabajo combine silhouette, Davies–Bouldin,
-Calinski–Harabasz, balance y estabilidad en un score multicriterio, en lugar de
-optimizar una sola métrica.
-
-**Pronóstico y planificación.** Hong y Fan (2016) muestran que la calidad del
-pronóstico depende de la segmentación previa y de la estabilidad de los
-patrones. Este trabajo no construye un pronóstico: construye la tipología que un
-modelo de pronóstico o un plan de expansión puede usar para no aplicar un
-supuesto único a todo el mercado.
-
-**Vacío.** No se encontró un trabajo que use datos abiertos regulatorios
-brasileños a nivel segmento `distribuidora × clase`, cubra 68 meses, compare
-sistemáticamente representaciones y algoritmos, evalúe estabilidad y asociación
-con la clase, y traduzca el resultado en exposición por distribuidora. Ese
-conjunto es el aporte.
+The rest of the paper is organized as follows: Section 2 discusses related work;
+Section 3 describes the data and unit of analysis; Section 4 presents the
+experimental design and metrics; Section 5 reports results; Section 6 discusses
+implications; Section 7 declares threats to validity; Section 8 concludes.
 
 ---
 
-## 3. Datos y unidad de análisis
+## 2. Related work
 
-### 3.1 Fuente
+**Load curve clustering.** Chicco (2012) shows that normalization and the
+distance measure weigh as much as the algorithm in the quality of clustering
+electricity profiles. Chicco et al. (2006) compare customer classification
+techniques and conclude that appropriate representations produce similar
+partitions with different algorithms. Rhodes et al. (2014) and Haben et al.
+(2016) apply clustering to residential profiles and discuss sensitivity to
+normalization and cluster stability. That literature works with individual
+customers and hourly curves; here the unit is a market aggregate with monthly
+granularity.
 
-Se utilizan los seis archivos anuales del SAMP (2021 a 2026), con 6.671.150
-filas y 18 columnas. Cada fila cruda describe un registro de mercado por
-distribuidora, clase, tipo de mercado, detalle y mes. La ventana analizada es
-2021-01 a 2026-08 (68 meses); 2026-09 se excluye porque el corte de generación
-deja ese mes parcial (2,4 TWh frente a ~20 TWh de un mes completo).
+**Time-series clustering.** Liao (2005) and Aghabozorgi et al. (2015)
+systematize representation, distance, prototype, and validation. Paparrizos and
+Gravano (2015) propose *k-Shape* for aligning series; in this problem the series
+are aligned by calendar month and normalized, so the arbitrary offset that
+motivates dynamic time warping does not arise. Teeraratkul et al. (2017)
+reinforce that normalized shape is a valid and predictive representation.
 
-### 3.2 El problema de `VlrMercado`
+**Selection and stability.** Ben-David et al. (2006) warn that stability alone
+does not identify the correct number of groups; Hennig (2007) and von Luxburg
+(2010) provide evaluation frameworks based on resampling; Milligan and Cooper
+(1985) show that no criterion dominates in all scenarios. Hence this work
+combines silhouette, Davies–Bouldin, Calinski–Harabasz, balance, and stability in
+a multicriteria score rather than optimizing a single metric.
 
-`VlrMercado` es una columna genérica: su unidad depende de
-`DscDetalheMercado`. Puede contener R$, kWh, kW, porcentajes o conteos. Sumarla
-sin separar el detalle mezcla unidades físicas y produce resultados inválidos.
-En este trabajo se usa exclusivamente `Energia TUSD (kWh)`; `Energia TE (kWh)`
-contiene el mismo kWh y sumar ambas duplicaría el consumo. Los conteos de
-consumidores se usan solo como descriptor de tamaño, nunca como consumo.
+**Forecasting and planning.** Hong and Fan (2016) show that forecast quality
+depends on prior segmentation and pattern stability. This work does not build a
+forecast: it builds the typology that a forecasting model or expansion plan can
+use to avoid applying a single assumption to the entire market.
 
-### 3.3 Unidad de análisis
+**Gap.** No work was found that uses Brazilian regulatory open data at the
+`distribuidora × clase` segment level, covers 68 months, systematically compares
+representations and algorithms, assesses stability and association with class,
+and translates the result into exposure by utility. Together, these constitute
+the contribution.
 
-La unidad es el **segmento de mercado**:
+---
+
+## 3. Data and unit of analysis
+
+### 3.1 Source
+
+The six annual SAMP files (2021 to 2026) are used, with 6.671.150 rows and 18
+columns. Each raw row describes a market record by utility, class, market type,
+detail, and month. The analyzed window is 2021-01 to 2026-08 (68 months); 2026-09
+is excluded because the data cutoff leaves that month partial (2,4 TWh versus ~20
+TWh for a complete month).
+
+### 3.2 The `VlrMercado` problem
+
+`VlrMercado` is a generic column: its unit depends on `DscDetalheMercado`. It may
+contain R$, kWh, kW, percentages, or counts. Summing it without separating the
+detail mixes physical units and produces invalid results. This work uses
+exclusively `Energia TUSD (kWh)`; `Energia TE (kWh)` contains the same kWh and
+summing both would double-count consumption. Consumer counts are used only as a
+size descriptor, never as consumption.
+
+### 3.3 Unit of analysis
+
+The unit is the **market segment**:
 
 $$
 u = (\text{SigAgenteDistribuidora},\ \text{DscClasseConsumoMercado}),
@@ -184,164 +181,162 @@ u = (\text{SigAgenteDistribuidora},\ \text{DscClasseConsumoMercado}),
 X_u = [y_{u,2021\text{-}01}, \dots, y_{u,2026\text{-}08}] \in \mathbb{R}^{68}
 $$
 
-No es un consumidor individual: ANEEL no publica microdatos por medidor. Es el
-agregado mensual que el regulador sí publica y sobre el cual se toman decisiones
-de tarifa, planificación y seguimiento. La Tabla 1 resume el embudo de filas.
+It is not an individual consumer: ANEEL does not publish microdata by meter. It
+is the monthly aggregate that the regulator does publish and on which tariff,
+planning, and monitoring decisions are made. Table 1 summarizes the row funnel.
 
-**Tabla 1.** Del dato crudo a la matriz de análisis.
+**Table 1.** From raw data to the analysis matrix.
 
-| Etapa | Resultado |
+| Stage | Result |
 |---|---:|
-| Filas crudas (6 CSV) | 6.671.150 |
-| Filas `Regular` + `CATIVO` | 2.116.425 |
-| Filas de `Energia TUSD (kWh)` | 302.717 |
-| Celdas del panel (unidad × mes) | 55.140 |
-| Unidades potenciales | 833 |
-| Unidades con clases analizables | 734 |
-| **Unidades incluidas** | **700** |
-| Distribuidoras | 101 |
-| Consumo incluido | 1.587,2 TWh |
-| Cobertura del consumo filtrado | 99,4 % |
+| Raw rows (6 CSVs) | 6.671.150 |
+| `Regular` + `CATIVO` rows | 2.116.425 |
+| `Energia TUSD (kWh)` rows | 302.717 |
+| Panel cells (unit × month) | 55.140 |
+| Potential units | 833 |
+| Units with analyzable classes | 734 |
+| **Included units** | **700** |
+| Utilities | 101 |
+| Included consumption | 1.587,2 TWh |
+| Coverage of filtered consumption | 99,4 % |
 
-Se retienen siete clases de mercado atendido (Residencial, Comercial,
-Industrial, Rural, Poder público, Iluminação pública y Serviço público),
-unificando la variante tipográfica `Serviço Público`. Se excluyen `No se
-aplica` (agregados administrativos) y `Consumo propio` (no es mercado
-atendido). Se exige cobertura ≥ 95 % y huecos internos ≤ 2 meses; 34 unidades
-quedan fuera (10,2 TWh, 0,6 % del consumo filtrado). Solo se interpola
-linealmente huecos internos pequeños; una unidad con más de dos meses
-consecutivos faltantes se excluye, no se inventa.
+Seven served-market classes are retained (Residencial, Comercial, Industrial,
+Rural, Poder público, Iluminação pública, and Serviço público), unifying the
+typographic variant `Serviço Público`. `No se aplica` (administrative aggregates)
+and `Consumo propio` (not a served market) are excluded. Coverage ≥ 95 % and
+internal gaps ≤ 2 months are required; 34 units are left out (10,2 TWh, 0,6 % of
+filtered consumption). Only small internal gaps are linearly interpolated; a unit
+with more than two consecutive missing months is excluded, not invented.
 
-**Precaución de normalización.** `Número de consumidores` (CATIVO) y `Número de
-Consumidores` (otros mercados) difieren en mayúsculas y representan universos
-distintos; no se normalizan a minúsculas porque hacerlo mezclaría poblaciones.
+**Normalization caution.** `Número de consumidores` (CATIVO) and
+`Número de Consumidores` (other markets) differ in capitalization and represent
+different universes; they are not lowercased because doing so would mix
+populations.
 
 ---
 
-## 4. Metodología
+## 4. Methodology
 
-### 4.1 Marco
+### 4.1 Framework
 
-Se adopta el *Lean Data Science Research Life Cycle* (Shcherbakov et al., 2014).
-El ciclo interno —diseño de experimentos, registro y selección— es el núcleo
-metodológico: no se elige un algoritmo por conveniencia, se diseña un
-experimento factorial y se selecciona con un criterio explícito.
+We adopt the *Lean Data Science Research Life Cycle* (Shcherbakov et al., 2014).
+The inner cycle —design of experiments, tracking, and selection— is the
+methodological core: an algorithm is not chosen for convenience; a factorial
+experiment is designed and selection is made with an explicit criterion.
 
-### 4.2 Representaciones y escalado
+### 4.2 Representations and scaling
 
-Se comparan cinco familias de representación (Tabla 2). La normalización
-principal es por fila,
+Five representation families are compared (Table 2). The main normalization is
+row-wise,
 
 $$
 z_{u,t} = \frac{\tilde{y}_{u,t} - \bar{y}_u}{s_u},
 $$
 
-donde $\tilde{y}$ aplica winsorización al 1 % extremo de cada serie. Esto elimina
-el nivel de consumo: dos segmentos con la misma forma pero tres órdenes de
-magnitud de diferencia quedan comparables. Se prueban además `log_z_fila`,
-`minmax_fila`, `z_columna` y variantes robustas. No todas las combinaciones son
-válidas: aplicar z-score por fila a descriptores heterogéneos destruiría su
-información, por lo que el diseño usa **18 pipelines válidos**, no todas las
-combinaciones posibles.
+where $\tilde{y}$ applies winsorization to the extreme 1 % of each series. This
+removes the consumption level: two segments with the same shape but three orders
+of magnitude apart become comparable. We also test `log_z_fila`, `minmax_fila`,
+`z_columna`, and robust variants. Not all combinations are valid: applying a
+row-wise z-score to heterogeneous descriptors would destroy their information,
+so the design uses **18 valid pipelines**, not all possible combinations.
 
-**Tabla 2.** Representaciones comparadas.
+**Table 2.** Compared representations.
 
-| Representación | Dimensión | Captura | Limitación |
+| Representation | Dimension | Captures | Limitation |
 |---|---:|---|---|
-| `serie68` | 68 | forma completa, tendencia, estacionalidad, shocks | alta dimensionalidad |
-| `estacional12` | 12 | patrón estacional promedio | pierde evolución |
-| `descriptores` | 19 | resumen interpretable | pierde detalle temporal |
-| `pca2/pca3_serie` | 2–3 | forma comprimida | pierde varianza no explicada |
-| `pca2/pca3_estacional` | 2–3 | estacionalidad comprimida | pierde tendencia |
+| `serie68` | 68 | full shape, trend, seasonality, shocks | high dimensionality |
+| `estacional12` | 12 | average seasonal pattern | loses evolution |
+| `descriptores` | 19 | interpretable summary | loses temporal detail |
+| `pca2/pca3_serie` | 2–3 | compressed shape | loses unexplained variance |
+| `pca2/pca3_estacional` | 2–3 | compressed seasonality | loses trend |
 
-Los 19 descriptores incluyen tendencia (pendiente y R²), crecimiento a 12 meses,
-media y desviación de variaciones año a año, drawdown máximo, coeficiente de
-variación, rango p90–p10, IQR relativo, proporción de meses bajo el percentil 80
-y sobre el percentil 120, autocorrelaciones, amplitud y fuerza estacional, y
-codificación circular del pico y del valle.
+The 19 descriptors include trend (slope and R²), 12-month growth, mean and
+standard deviation of year-over-year variations, maximum drawdown, coefficient
+of variation, p90–p10 range, relative IQR, proportion of months below the 80th
+percentile and above the 120th percentile, autocorrelations, seasonal amplitude
+and strength, and circular encoding of the peak and trough.
 
-### 4.3 Diseño de experimentos
+### 4.3 Design of experiments
 
-**Tabla 3.** Factores del diseño.
+**Table 3.** Design factors.
 
-| Factor | Niveles | Justificación |
+| Factor | Levels | Justification |
 |---|---|---|
-| Representación × escalado | 18 pipelines | forma completa, resumen y compresión |
-| Algoritmo | KMeans, Ward, Average, Complete | particional vs jerárquico; distintos enlaces |
-| Número de clústeres | k = 2…8 | rango razonable para segmentación accionable |
+| Representation × scaling | 18 pipelines | full shape, summary, and compression |
+| Algorithm | KMeans, Ward, Average, Complete | partitional vs hierarchical; different linkages |
+| Number of clusters | k = 2…8 | reasonable range for actionable segmentation |
 
-Total: 18 × 4 × 7 = **504 corridas**, ejecutadas en 3,1 min y registradas en
-MLflow con parámetros, métricas y tags. Un diseño de nueve corridas no permite
-separar el efecto de la representación, del escalado, del algoritmo y de k; con
-504 cada factor se evalúa con los demás controlados y se detectan interacciones
-—por ejemplo, PCA compite bien con KMeans y pierde con Average—. No se afirma un
-factorial de todos los niveles imaginables: es un factorial completo sobre el
-espacio de pipelines defendible.
+Total: 18 × 4 × 7 = **504 runs**, executed in 3,1 min and tracked in MLflow with
+parameters, metrics, and tags. A nine-run design cannot separate the effects of
+representation, scaling, algorithm, and k; with 504, each factor is evaluated
+with the others controlled and interactions are detected —for example, PCA
+competes well with KMeans and loses to Average—. We do not claim a factorial of
+all imaginable levels: it is a full factorial over the defensible pipeline space.
 
-### 4.4 Métricas y comparación en espacio común
+### 4.4 Metrics and comparison in a common space
 
-Un problema clásico es que el silhouette en dos dimensiones (PCA) tiende a ser
-mayor que en 68 dimensiones no porque la partición sea mejor, sino porque la
-geometría es más simple. Por eso cada partición se evalúa en:
+A classic problem is that silhouette in two dimensions (PCA) tends to be higher
+than in 68 dimensions not because the partition is better, but because the
+geometry is simpler. Therefore each partition is evaluated in:
 
-1. el **espacio propio** del pipeline, y
-2. un **espacio de referencia común**: la serie de 68 meses estandarizada por
-   fila, idéntica para las 504 corridas,
-3. más un control adicional en PCA de 10 componentes.
+1. the pipeline's **own space**, and
+2. a **common reference space**: the row-standardized 68-month series, identical
+   for all 504 runs,
+3. plus an additional control in 10-component PCA.
 
-Se reportan silhouette, Davies–Bouldin, Calinski–Harabasz, inercia (solo
-KMeans), balance $n_{\min}/n_{\max}$, número de singletons y estabilidad.
+We report silhouette, Davies–Bouldin, Calinski–Harabasz, inertia (KMeans only),
+balance $n_{\min}/n_{\max}$, number of singletons, and stability.
 
-### 4.5 Estabilidad
+### 4.5 Stability
 
-Para cada corrida se permutan las 700 unidades con semilla fija, se entrena con
-el 80 %, se asignan las unidades retenidas al centroide más cercano y se calcula
-el Adjusted Rand Index (Hubert y Arabie, 1985) contra la partición completa. Se
-repite 10 veces en el grid y 100 veces para el modelo final. Esto responde una
-pregunta que el silhouette no responde: *¿la partición sobrevive si cambian 20 %
-de los datos?*
+For each run, the 700 units are shuffled with a fixed seed, the model is trained
+on 80 %, the held-out units are assigned to the nearest centroid, and the
+Adjusted Rand Index (Hubert and Arabie, 1985) is computed against the full
+partition. This is repeated 10 times on the grid and 100 times for the final
+model. This answers a question that silhouette does not: *does the partition
+survive if 20 % of the data change?*
 
-### 4.6 Selección
+### 4.6 Selection
 
-Antes de puntuar se descartan soluciones con k < 3 o k > 6, clúster mínimo < 3 %
-de las unidades, singletons o silhouette en espacio común < 0,10. Quedan 68
-candidatas. El score es
+Before scoring, we discard solutions with k < 3 or k > 6, minimum cluster < 3 %
+of units, singletons, or common-space silhouette < 0,10. This leaves 68
+candidates. The score is
 
 $$
 \text{score} = 0{,}35\,s_{sil} + 0{,}25\,s_{est} + 0{,}15\,s_{DB}
 + 0{,}10\,s_{CH} + 0{,}10\,s_{bal} + 0{,}05\,s_{pars},
 $$
 
-donde cada $s$ es un rango percentil (1 = mejor) y
-$s_{pars} = 1 - (k-3)/3$. Los pesos no son óptimos: son una declaración
-explícita de preferencias —35 % separación, 25 % estabilidad, 15 %
-Davies–Bouldin, 10 % Calinski, 10 % balance, 5 % parsimonia— que cualquier
-revisor puede modificar y recalcular.
+where each $s$ is a percentile rank (1 = best) and
+$s_{pars} = 1 - (k-3)/3$. The weights are not optimal: they are an explicit
+declaration of preferences —35 % separation, 25 % stability, 15 %
+Davies–Bouldin, 10 % Calinski, 10 % balance, 5 % parsimony— that any reviewer can
+modify and recompute.
 
-### 4.7 Validación estadística
+### 4.7 Statistical validation
 
-Se aplica Kruskal–Wallis por descriptor (no asume normalidad) con corrección FDR
-de Benjamini–Hochberg y tamaño de efecto
-$\varepsilon^2 = [H-(k-1)]/(N-k)$. Para verificar que los arquetipos no sean
-solo la clase de consumo se calcula Cramér's V, se resta a cada unidad el
-centroide de su clase y se re-clusteriza, y se mide el ARI entre la partición
-original y la ajustada.
+Kruskal–Wallis is applied per descriptor (it does not assume normality) with
+Benjamini–Hochberg FDR correction and effect size
+$\varepsilon^2 = [H-(k-1)]/(N-k)$. To verify that the archetypes are not just
+consumption class, Cramér's V is computed, each unit's class centroid is
+subtracted and the units are re-clustered, and the ARI between the original and
+adjusted partitions is measured.
 
 ---
 
-## 5. Resultados
+## 5. Results
 
-### 5.1 Diseño de experimentos
+### 5.1 Design of experiments
 
-La Tabla 4 muestra el top 5 del ranking. Las tres primeras posiciones son la
-misma representación (`serie68`) con distintas normalizaciones. PCA queda cerca
-en silhouette común pero pierde estabilidad y no aporta interpretabilidad. Los
-algoritmos jerárquicos rinden peor en estabilidad media (Ward 0,557; Average
-0,672; Complete 0,521) frente a KMeans (0,845).
+Table 4 shows the top 5 of the ranking. The first three positions are the same
+representation (`serie68`) with different normalizations. PCA is close in
+common-space silhouette but loses stability and offers no interpretability.
+Hierarchical algorithms perform worse in mean stability (Ward 0,557; Average
+0,672; Complete 0,521) compared with KMeans (0,845).
 
-**Tabla 4.** Top 5 del ranking de 504 corridas (métricas en espacio común).
+**Table 4.** Top 5 of the 504-run ranking (common-space metrics).
 
-| run_key | k | Silhouette | Davies–Bouldin | Estabilidad | Balance | Score |
+| run_key | k | Silhouette | Davies–Bouldin | Stability | Balance | Score |
 |---|---:|---:|---:|---:|---:|---:|
 | `serie68\|winsor_z_fila\|kmeans\|k3` | 3 | 0,2553 | 1,876 | 0,928 | 0,402 | **0,902** |
 | `serie68\|z_fila\|kmeans\|k3` | 3 | 0,2548 | 1,896 | 0,911 | 0,425 | 0,894 |
@@ -349,74 +344,74 @@ algoritmos jerárquicos rinden peor en estabilidad media (Ward 0,557; Average
 | `pca2_serie\|none\|kmeans\|k3` | 3 | 0,2548 | 1,918 | 0,897 | 0,439 | 0,878 |
 | `pca3_serie\|none\|kmeans\|k3` | 3 | 0,2548 | 1,932 | 0,900 | 0,442 | 0,868 |
 
-El máximo de silhouette del grid es 0,312 con k = 2, pero se descarta: con dos
-grupos solo se distingue “alto vs bajo”, no contracción, estabilidad y
-crecimiento, y el score penaliza k < 3 por diseño. **No se eligió el máximo de
-una métrica; se eligió el mejor compromiso documentado.** Este es un punto
-metodológico central: el máximo de silhouette no es la respuesta cuando el
-objetivo es decidir.
+The maximum silhouette on the grid is 0,312 with k = 2, but it is discarded: with
+two groups only "high vs low" is distinguished, not contraction, stability, and
+growth, and the score penalizes k < 3 by design. **We did not choose the maximum
+of a metric; we chose the best documented trade-off.** This is a central
+methodological point: maximum silhouette is not the answer when the goal is to
+decide.
 
-### 5.2 Modelo final
+### 5.2 Final model
 
 `serie68 | winsor_z_fila | kmeans | k = 3`.
 
-**Tabla 5.** Métricas del modelo seleccionado.
+**Table 5.** Metrics of the selected model.
 
-| Métrica | Valor |
+| Metric | Value |
 |---|---:|
-| Silhouette (espacio propio) | 0,2635 |
-| Silhouette (espacio común) | 0,2553 |
-| Davies–Bouldin (común) | 1,876 |
-| Calinski–Harabasz (común) | 230,8 |
-| Inercia | 26.027,4 |
-| Estabilidad (10 rep.) | 0,928 |
-| Estabilidad (100 rep.) | **0,883** (sd 0,113) |
-| Estabilidad de semilla | 0,967 |
+| Silhouette (own space) | 0,2635 |
+| Silhouette (common space) | 0,2553 |
+| Davies–Bouldin (common) | 1,876 |
+| Calinski–Harabasz (common) | 230,8 |
+| Inertia | 26.027,4 |
+| Stability (10 rep.) | 0,928 |
+| Stability (100 rep.) | **0,883** (sd 0,113) |
+| Seed stability | 0,967 |
 | Balance | 0,402 |
-| Clúster mínimo | 21 % |
+| Minimum cluster | 21 % |
 
-### 5.3 Arquetipos
+### 5.3 Archetypes
 
-**Tabla 6.** Perfil de los tres arquetipos.
+**Table 6.** Profile of the three archetypes.
 
 | | Contracción sostenida | Base estable | Crecimiento acelerado |
 |---|---:|---:|---:|
-| Unidades | 366 | 187 | 147 |
-| % de unidades | 52,3 % | 26,7 % | 21,0 % |
-| Consumo total (TWh) | 629,8 | 710,0 | 247,3 |
-| % del consumo | 39,7 % | 44,7 % | 15,6 % |
-| CV medio | 0,329 | 0,190 | 0,213 |
-| Tendencia (%/mes) | **−1,125** | +0,377 | +0,417 |
-| Crecimiento 12 m | **−43,0 %** | +27,7 % | +38,4 % |
-| Amplitud estacional | 0,347 | 0,375 | 0,336 |
-| Fuerza estacionalidad | 0,178 | 0,445 | 0,311 |
-| Autocorrelación anual | 0,615 | 0,685 | 0,504 |
-| Consumidores (prom.) | 12,2 M | 58,4 M | 15,8 M |
+| Units | 366 | 187 | 147 |
+| % of units | 52,3 % | 26,7 % | 21,0 % |
+| Total consumption (TWh) | 629,8 | 710,0 | 247,3 |
+| % of consumption | 39,7 % | 44,7 % | 15,6 % |
+| Mean CV | 0,329 | 0,190 | 0,213 |
+| Trend (%/month) | **−1,125** | +0,377 | +0,417 |
+| 12-month growth | **−43,0 %** | +27,7 % | +38,4 % |
+| Seasonal amplitude | 0,347 | 0,375 | 0,336 |
+| Seasonal strength | 0,178 | 0,445 | 0,311 |
+| Annual autocorrelation | 0,615 | 0,685 | 0,504 |
+| Consumers (avg.) | 12,2 M | 58,4 M | 15,8 M |
 
-**Contracción sostenida** (366 unidades, 39,7 % del consumo). Tendencia
-−1,12 %/mes y caída de 43 % en los últimos doce meses; el 100 % de sus unidades
-tiene tendencia negativa. Es el grupo más numeroso pero no el de mayor consumo:
-son segmentos pequeños y medianos, con mayor CV (0,329), es decir, una caída
-ruidosa y estacional. Composición: Industrial 91, Rural 79, Comercial 77,
-Serviço público 63, Iluminação pública 44.
+**Contracción sostenida** (366 units, 39,7 % of consumption). Trend −1,12
+%/month and a 43 % drop over the last twelve months; 100 % of its units have a
+negative trend. It is the most numerous group but not the one with the highest
+consumption: these are small and medium segments, with a higher CV (0,329), that
+is, a noisy and seasonal decline. Composition: Industrial 91, Rural 79, Comercial
+77, Serviço público 63, Iluminação pública 44.
 
-**Base estable** (187 unidades, 44,7 % del consumo). Tendencia +0,38 %/mes,
-crecimiento +27,7 % y alta persistencia anual (0,685). Menor CV (0,190):
-comportamiento predecible. Composición: Residencial 81, Poder público 57,
-Comercial 20. Concentra 58,4 millones de consumidores: es el grueso de la base
-residencial. No significa “sin riesgo”: varias distribuidoras grandes tienen
-este grupo como dominante y aun así tendencia ponderada negativa.
+**Base estable** (187 units, 44,7 % of consumption). Trend +0,38 %/month, growth
++27,7 %, and high annual persistence (0,685). Lowest CV (0,190): predictable
+behavior. Composition: Residencial 81, Poder público 57, Comercial 20. It
+concentrates 58,4 million consumers: the bulk of the residential base. It does
+not mean "without risk": several large utilities have this group as dominant and
+still show a negative weighted trend.
 
-**Crecimiento acelerado** (147 unidades, 15,6 % del consumo). Tendencia
-+0,42 %/mes y crecimiento +38,4 %, con alta volatilidad (desvío de variaciones
-YoY 0,495). Composición: Iluminação pública 56, Poder público 36, Serviço
-público 21. Está dominado por EQUATORIAL GO (17,8 %), ENEL CE (15,5 %) y
-EQUATORIAL PA (12,7 %). El crecimiento se concentra en consumo público, no en
-industria ni residencia.
+**Crecimiento acelerado** (147 units, 15,6 % of consumption). Trend +0,42
+%/month and growth +38,4 %, with high volatility (standard deviation of YoY
+variations 0,495). Composition: Iluminação pública 56, Poder público 36, Serviço
+público 21. It is dominated by EQUATORIAL GO (17,8 %), ENEL CE (15,5 %), and
+EQUATORIAL PA (12,7 %). Growth is concentrated in public consumption, not in
+industry or residential.
 
-**Tabla 7.** Composición por clase de consumo.
+**Table 7.** Composition by consumption class.
 
-| Clase | Contracción | Base estable | Crecimiento |
+| Class | Contracción | Base estable | Crecimiento |
 |---|---:|---:|---:|
 | Comercial | 77 | 20 | 4 |
 | Iluminação pública | 44 | 0 | 56 |
@@ -426,19 +421,19 @@ industria ni residencia.
 | Rural | 79 | 14 | 8 |
 | Serviço público | 63 | 15 | 21 |
 
-La asociación es fuerte (V = 0,568) pero no perfecta: hay cuatro unidades
-residenciales en contracción y seis industriales en crecimiento.
+The association is strong (V = 0,568) but not perfect: there are four residential
+units in contraction and six industrial units in growth.
 
-### 5.4 Validación estadística
+### 5.4 Statistical validation
 
-Los 19 descriptores sobreviven a FDR (Tabla 8). Los tamaños de efecto mayores
-corresponden a tendencia (0,721), crecimiento a 12 meses (0,714), media de
-variaciones YoY (0,621) y drawdown (0,287). La separación es de **trayectoria**,
-no de estacionalidad ni de ruido.
+All 19 descriptors survive FDR (Table 8). The largest effect sizes correspond to
+trend (0,721), 12-month growth (0,714), mean of YoY variations (0,621), and
+drawdown (0,287). The separation is by **trajectory**, not by seasonality or
+noise.
 
-**Tabla 8.** Kruskal–Wallis por descriptor (extracto).
+**Table 8.** Kruskal–Wallis by descriptor (excerpt).
 
-| Descriptor | H | p | ε² | q FDR |
+| Descriptor | H | p | ε² | FDR q |
 |---|---:|---:|---:|---:|
 | `tendencia_pct_mes` | 504,8 | 2,4e-110 | **0,721** | 4,6e-109 |
 | `crecimiento_12m` | 499,3 | 3,8e-109 | **0,714** | 3,6e-108 |
@@ -447,30 +442,30 @@ no de estacionalidad ni de ruido.
 | `fuerza_estacionalidad` | 175,4 | 8,0e-39 | 0,249 | 3,0e-38 |
 | `ac1` | 147,6 | 9,0e-33 | 0,209 | 2,8e-32 |
 
-**¿Solo la clase?** Cramér's V = 0,568 (p = 2,9e-89) indica asociación fuerte.
-Tras restar el centroide de cada clase y re-clusterizar, V baja a 0,195
-(p = 3,7e-07) y el ARI entre particiones es 0,333. La clase explica una parte
-relevante, pero el arquetipo conserva estructura propia. Se reporta como
-limitación, no se oculta.
+**Just the class?** Cramér's V = 0,568 (p = 2,9e-89) indicates a strong
+association. After subtracting each class centroid and re-clustering, V drops to
+0,195 (p = 3,7e-07) and the ARI between partitions is 0,333. The class explains a
+relevant part, but the archetype retains own structure. It is reported as a
+limitation, not hidden.
 
-**Estabilidad.** ARI medio 0,883 con 100 submuestras (sd 0,113). La distribución
-no tiene colas catastróficas: incluso los peores submuestreos mantienen una
-estructura reconocible. La estabilidad de semilla es 0,967.
+**Stability.** Mean ARI 0,883 with 100 subsamples (sd 0,113). The distribution
+has no catastrophic tails: even the worst subsamples retain a recognizable
+structure. Seed stability is 0,967.
 
-**Verificación independiente.** El mismo modelo exportado y reconstruido en
-Orange 3 reproduce exactamente la partición (ARI = 1,0; tamaños 366/187/147;
-silhouette 0,2635). Esta réplica valida la exportación y la configuración, no un
-algoritmo distinto —Orange usa el mismo KMeans de scikit-learn—. Una alternativa
-con descriptores produce ARI = 0,036 y un clúster de 6 unidades, coherente con
-que esa representación quedó fuera del grid por tamaño mínimo y balance. La
-verificación confirma que el resultado no depende de una configuración manual
-del entorno.
+**Independent verification.** The same model exported and rebuilt in Orange 3
+reproduces the partition exactly (ARI = 1,0; sizes 366/187/147; silhouette
+0,2635). This replica validates the export and the configuration, not a different
+algorithm —Orange uses the same KMeans from scikit-learn—. An alternative with
+descriptors produces ARI = 0,036 and a cluster of 6 units, consistent with that
+representation having been excluded from the grid due to minimum size and
+balance. The verification confirms that the result does not depend on manual
+configuration of the environment.
 
-### 5.5 Contexto de mercado
+### 5.5 Market context
 
-**Tabla 9.** Mercado regular y GD: 2021 frente a los últimos 12 meses.
+**Table 9.** Regular market and GD: 2021 versus the last 12 months.
 
-| Serie | 2021 (GWh/mes) | Últimos 12 m (GWh/mes) | Variación |
+| Series | 2021 (GWh/month) | Last 12 m (GWh/month) | Change |
 |---|---:|---:|---:|
 | **Regular CATIVO** | 24.677 | 21.521 | **−12,8 %** |
 | Regular LIVRE | 12.588 | 16.779 | +33,3 % |
@@ -479,135 +474,134 @@ del entorno.
 | Regular SUPRIMENTO | 340 | 218 | −35,9 % |
 | Regular DISTRIBUIÇÃO | 413 | 480 | +16,3 % |
 
-La caída del cativo no es un artefacto: coincide con el crecimiento del libre y
-de la GD. El mercado cativo pierde participación frente a alternativas de
-autogeneración y contratos libres. El panel mide **consumo facturado en el
-cativo**, no consumo físico total ni autoconsumo; un segmento que migra al libre
-“cae” en el cativo aunque siga consumiendo. Por eso se habla de **exposición del
-cativo**, no de caída del consumo físico.
+The decline of the cativo is not an artifact: it coincides with the growth of the
+free market and GD. The captive market loses share to self-generation and
+free-contract alternatives. The panel measures **billed consumption in the
+cativo**, not total physical consumption or self-consumption; a segment that
+migrates to the libre "falls" in the cativo even though it keeps consuming. Hence
+we speak of **captive-market exposure**, not a drop in physical consumption.
 
-### 5.6 Exposición por distribuidora
+### 5.6 Exposure by utility
 
-**Tabla 10.** Exposición de las cinco mayores distribuidoras.
+**Table 10.** Exposure of the five largest utilities.
 
-| Distribuidora | Consumo (TWh) | % en contracción | Tendencia ponderada | Clúster dominante |
+| Utility | Consumption (TWh) | % in contraction | Weighted trend | Dominant cluster |
 |---|---:|---:|---:|---|
-| ELETROPAULO | 156,0 | 34,1 % | −0,06 %/mes | Base estable |
+| ELETROPAULO | 156,0 | 34,1 % | −0,06 %/month | Base estable |
 | CEMIG-D | 123,0 | 42,1 % | −0,36 % | Base estable |
 | CPFL-PAULISTA | 103,4 | 39,5 % | −0,37 % | Base estable |
 | COPEL-DIS | 98,8 | 48,2 % | −0,45 % | Base estable |
 | COELBA | 87,5 | 29,8 % | −0,23 % | Base estable |
 
-De las 101 distribuidoras, 49 tienen base estable como clúster dominante, 36
-contracción y 16 crecimiento. Las mayores tienen base estable como dominante,
-pero entre 30 % y 48 % de su consumo está en el grupo de contracción. Se
-reportan **dos vistas**: conteo de unidades —qué tan extendido está el
-fenómeno— y consumo ponderado —cuánto pesa económicamente—. Una lectura solo
-por conteo subestima el riesgo; una lectura solo por consumo oculta que la
-contracción afecta a la mayoría de los segmentos.
+Of the 101 utilities, 49 have Base estable as the dominant cluster, 36
+contracción, and 16 crecimiento. The largest have Base estable as dominant, but
+between 30 % and 48 % of their consumption is in the contraction group. We report
+**two views**: unit count —how widespread the phenomenon is— and weighted
+consumption —how much it weighs economically—. Reading only by count
+underestimates risk; reading only by consumption hides that contraction affects
+the majority of segments.
 
 ---
 
-## 6. Discusión
+## 6. Discussion
 
-### 6.1 Lectura de negocio
+### 6.1 Business interpretation
 
-El resultado no es “el cativo cae”. Es más específico: **la mayoría de los
-segmentos cae, pero el consumo está concentrado en segmentos estables**. Esa
-asimetría es la que permite decidir. La Tabla 11 traduce cada arquetipo en señal,
-prioridad, acción e indicador de seguimiento.
+The result is not "the cativo is falling". It is more specific: **most segments
+fall, but consumption is concentrated in stable segments**. That asymmetry is
+what enables decision-making. Table 11 translates each archetype into a signal,
+priority, action, and monitoring indicator.
 
-**Tabla 11.** Matriz de decisión por arquetipo.
+**Table 11.** Decision matrix by archetype.
 
-| Arquetipo | Señal | Prioridad | Acción | Indicador |
+| Archetype | Signal | Priority | Action | Indicator |
 |---|---|---|---|---|
-| Contracción sostenida | −1,12 %/mes; −43 % en 12 m | Alta | Revisar precio/contrato y riesgo de fuga al libre; priorizar retención en segmentos grandes | Δ consumo trimestral; share cativo vs libre |
-| Base estable | tendencia ~0; alta persistencia | Media | Mantener y monitorear cambios de régimen | alerta si tendencia absoluta > 0,5 %/mes |
-| Crecimiento acelerado | +38 % en 12 m; iluminación/poder público | Media-alta | Asegurar capacidad y cobertura; revisar proyección | error de pronóstico; % de crecimiento |
+| Contracción sostenida | −1,12 %/month; −43 % in 12 m | High | Review price/contract and risk of migration to the free market; prioritize retention in large segments | Δ quarterly consumption; share cativo vs libre |
+| Base estable | trend ~0; high persistence | Medium | Maintain and monitor regime changes | alert if absolute trend > 0,5 %/month |
+| Crecimiento acelerado | +38 % in 12 m; public lighting/public authorities | Medium-high | Secure capacity and coverage; review projections | forecast error; % growth |
 
-La unidad permite cinco usos concretos: retención de mercado cativo
-(identificar segmentos en contracción y su peso), revisión tarifaria (comparar
-distribuidoras con mezcla de arquetipos similar), planificación de red (separar
-crecimiento acelerado de base estable), proyección de demanda (aplicar supuesto
-de tendencia por arquetipo, no uno global) y seguimiento regulatorio (alertar
-cambios de régimen por segmento). No es un cliente al que se le hace marketing:
-es un segmento al que se le asigna política de seguimiento y prioridad.
+The unit enables five concrete uses: captive-market retention (identify
+contracting segments and their weight), tariff review (compare utilities with a
+similar archetype mix), network planning (separate accelerated growth from stable
+base), demand projection (apply a trend assumption per archetype, not a global
+one), and regulatory monitoring (alert regime changes by segment). It is not a
+customer to be marketed to: it is a segment to which a monitoring policy and
+priority are assigned.
 
-### 6.2 Por qué el diseño experimental importa
+### 6.2 Why the experimental design matters
 
-El ranking muestra que la representación pesa más que el algoritmo: las cinco
-primeras posiciones comparten `serie68`, y KMeans domina en estabilidad a los
-jerárquicos. Si se hubiera elegido una sola combinación —como en un diseño de
-nueve corridas— no se podría afirmar esto. El espacio común evita además la
-ilusión de que PCA “separa mejor” porque su silhouette en dos dimensiones es
-mayor (0,476 frente a 0,264 en el espacio propio): evaluado en las 68
-dimensiones, PCA cae a 0,255 y pierde estabilidad. El caso extremo es
-`descriptores | robust_columna | average | k = 2`: silhouette 0,980 en su espacio
-propio y 0,027 en el espacio común. Sin esa corrección se habría elegido un
-artefacto de geometría, no un hallazgo.
+The ranking shows that representation matters more than the algorithm: the top
+five positions share `serie68`, and KMeans dominates hierarchical methods in
+stability. Had a single combination been chosen —as in a nine-run design— this
+could not be asserted. The common space also avoids the illusion that PCA
+"separates better" because its silhouette in two dimensions is higher (0,476
+versus 0,264 in the own space): evaluated in 68 dimensions, PCA drops to 0,255
+and loses stability. The extreme case is
+`descriptores | robust_columna | average | k = 2`: silhouette 0,980 in its own
+space and 0,027 in the common space. Without this correction we would have chosen
+a geometry artifact, not a finding.
 
-### 6.3 Posicionamiento frente a la literatura
+### 6.3 Positioning relative to the literature
 
-Frente al *load profiling* clásico, este trabajo cambia la unidad —de cliente a
-segmento de mercado— y el horizonte —de horas a 68 meses—. Frente al clustering
-de series temporales, no propone un algoritmo nuevo sino un **marco de selección
-reproducible** con comparación de representaciones, espacio común y
-estabilidad. Frente a la literatura regulatoria brasileña, que suele analizar
-por subsistema, estado o agente, aporta una segmentación transversal a la
-geografía basada en comportamiento. La tipología no reemplaza al pronóstico: lo
-alimenta con supuestos diferenciados.
+Relative to classical *load profiling*, this work changes the unit —from customer
+to market segment— and the horizon —from hours to 68 months—. Relative to
+time-series clustering, it does not propose a new algorithm but a **reproducible
+selection framework** with representation comparison, a common space, and
+stability. Relative to the Brazilian regulatory literature, which typically
+analyzes by subsystem, state, or agent, it contributes a behavior-based
+segmentation across geography. The typology does not replace forecasting: it
+feeds it with differentiated assumptions.
 
 ---
 
-## 7. Amenazas a la validez y límites
+## 7. Threats to validity and limitations
 
-**Tabla 12.** Amenazas y mitigaciones.
+**Table 12.** Threats and mitigations.
 
-| Amenaza | Mitigación | Límite que queda |
+| Threat | Mitigation | Remaining limitation |
 |---|---|---|
-| Unidad mal definida | definición formal + 700 unidades auditables | no hay microdatos de consumidor |
-| Escala domina | normalización por fila + espacio común | la forma no captura nivel |
-| Sobreajuste al algoritmo | 4 algoritmos × 7 k × 18 pipelines | no se prueban todos los algoritmos |
-| Inestabilidad | submuestreo 80/20 con 100 repeticiones | no es validación temporal hacia adelante |
-| Clase disfrazada | Cramér's V + ARI tras quitar efecto clase | asociación residual 0,195 |
-| Datos parciales | exclusión de 2026-09 y cobertura ≥ 95 % | 34 unidades fuera (0,6 %) |
-| Interpretación causal | se habla de “compatible con migración” | no hay datos de contratos del libre |
+| Poorly defined unit | formal definition + 700 auditable units | no consumer microdata |
+| Scale dominates | row-wise normalization + common space | shape does not capture level |
+| Overfitting to the algorithm | 4 algorithms × 7 k × 18 pipelines | not all algorithms are tested |
+| Instability | 80/20 subsampling with 100 repetitions | not forward-in-time validation |
+| Disguised class | Cramér's V + ARI after removing class effect | residual association 0,195 |
+| Partial data | exclusion of 2026-09 and coverage ≥ 95 % | 34 units excluded (0,6 %) |
+| Causal interpretation | we speak of "consistent with migration" | no free-market contract data |
 
-Tres límites merecen énfasis. Primero, la clase de consumo explica parte de la
-estructura: los arquetipos describen trayectoria, no sustituyen a la clase.
-Segundo, el cativo mide consumo facturado; la migración al libre y la GD
-explican la caída agregada, pero el panel no permite atribuir causalidad a nivel
-de segmento. Tercero, la estabilidad se mide remuestreando unidades, no meses:
-la validación temporal hacia adelante —entrenar con 2021-2024 y evaluar
-persistencia de etiquetas en 2025-2026— es el trabajo futuro natural, junto con
-un modelo predictivo de migración y validación con especialistas de ANEEL y
-distribuidoras.
-
----
-
-## 8. Conclusiones
-
-El mercado cativo brasileño se puede segmentar en tres arquetipos estables y
-accionables, con independencia de la escala de consumo. La contracción sostenida
-concentra la mayoría de los segmentos (52,3 %) pero no la mayoría del consumo
-(39,7 %); la base estable concentra el consumo (44,7 %) con pocas unidades
-grandes y persistentes; el crecimiento acelerado es minoritario y está dominado
-por consumo público. La contracción coincide con migración al libre y expansión
-de la GD, y es robusta a remuestreo (ARI 0,883), significativa en descriptores
-(FDR) y distinta de la clase de consumo (V ajustado 0,195; ARI 0,333).
-
-El aporte principal no es un número de clústeres, sino un **marco reproducible
-para decidir**: unidad de análisis explícita, 504 corridas registradas, métricas
-en espacio común, estabilidad por remuestreo, ranking multicriterio y
-traducción a exposición por distribuidora. Ese marco es transferible a otros
-mercados regulados y a otros horizontes temporales. Las decisiones que habilita
-—retención, revisión tarifaria, planificación y proyección— requieren validación
-con especialistas de negocio; el proyecto entrega la señal, el tablero y la
-trazabilidad, no la política final.
+Three limitations deserve emphasis. First, consumption class explains part of
+the structure: the archetypes describe trajectory, they do not replace class.
+Second, the cativo measures billed consumption; migration to the libre and GD
+explain the aggregate decline, but the panel does not allow causal attribution at
+the segment level. Third, stability is measured by resampling units, not months:
+forward-in-time validation —training on 2021-2024 and evaluating label persistence
+in 2025-2026— is the natural next step, along with a predictive migration model
+and validation with ANEEL and utility specialists.
 
 ---
 
-## Referencias
+## 8. Conclusions
+
+The Brazilian captive market can be segmented into three stable and actionable
+archetypes, independently of consumption scale. Contracción sostenida concentrates
+the majority of segments (52,3 %) but not the majority of consumption (39,7 %);
+Base estable concentrates consumption (44,7 %) in few large, persistent units;
+Crecimiento acelerado is a minority and is dominated by public consumption.
+Contraction coincides with migration to the free market and GD expansion, and is
+robust to resampling (ARI 0,883), significant in descriptors (FDR), and distinct
+from consumption class (adjusted V 0,195; ARI 0,333).
+
+The main contribution is not a number of clusters, but a **reproducible framework
+for decision-making**: an explicit unit of analysis, 504 tracked runs,
+common-space metrics, stability by resampling, a multicriteria ranking, and
+translation into exposure by utility. This framework is transferable to other
+regulated markets and other time horizons. The decisions it enables —retention,
+tariff review, planning, and projection— require validation with business
+specialists; the project delivers the signal, the dashboard, and the traceability,
+not the final policy.
+
+---
+
+## References
 
 Aghabozorgi, S., Shirkhorshidi, A. S., & Teh, Y. W. (2015). Time-series
 clustering – A decade review. *Information Systems*, 53, 16–38.
@@ -669,7 +663,7 @@ validation of cluster analysis. *Journal of Computational and Applied
 Mathematics*, 20, 53–65.
 
 Shcherbakov, M. et al. (2014). *Lean Data Science Research Life Cycle*.
-Referencia metodológica de IND2622.
+Methodological reference for IND2622.
 
 Steinley, D. (2006). K-means clustering: a half-century synthesis. *British
 Journal of Mathematical and Statistical Psychology*, 59(1), 1–34.
@@ -683,26 +677,26 @@ Trends in Machine Learning*, 2(3), 235–274.
 
 ---
 
-## Nota de preparación del manuscrito
+## Manuscript preparation note
 
-Este borrador está escrito en español y usa tablas y ecuaciones en Markdown para
-facilitar su revisión. Para someterlo a SBPO o ENEGEP:
+This draft is written in Spanish and uses Markdown tables and equations to
+facilitate review. For submission to SBPO or ENEGEP:
 
-1. **Idioma.** ENEGEP acepta portugués, español e inglés; SBPO acepta portugués
-   e inglés. Si el destino es SBPO, traducir el cuerpo al portugués o al inglés
-   y conservar el resumen en el otro idioma.
-2. **Formato.** Aplicar la plantilla oficial (A4, márgenes y tipografía de la
-   convocatoria) y verificar el límite de páginas de la edición vigente.
-3. **Figuras.** Insertar, como mínimo: `03_doe_calidad_estabilidad.png` (504
-   corridas), `05_curva_k.png` (codo y silhouette), `07_pca_scatter.png` (PC1
-   vs PC2), `08_centroides.png` (trayectorias), `10_composicion_clases.png` y
-   `13_mercado_cativo_livre_gd.png`. Exportar a 300 dpi.
-4. **Tablas.** Las Tablas 4, 6, 9 y 10 son las indispensables; las demás pueden
-   pasar a material suplementario si el límite de páginas aprieta.
-5. **Datos y código.** Incluir la URL del repositorio o un apéndice de
-   reproducibilidad con los cuatro comandos del pipeline y la semilla 42.
-6. **Citación de datos.** Citar ANEEL/SAMP con la fecha de extracción y la
-   ventana 2021-01 a 2026-08, indicando la exclusión de 2026-09 por mes parcial.
+1. **Language.** ENEGEP accepts Portuguese, Spanish, and English; SBPO accepts
+   Portuguese and English. If the target is SBPO, translate the body into
+   Portuguese or English and keep the abstract in the other language.
+2. **Format.** Apply the official template (A4, margins, and fonts specified in
+   the call) and check the page limit of the current edition.
+3. **Figures.** Insert at minimum: `03_doe_calidad_estabilidad.png` (504 runs),
+   `05_curva_k.png` (elbow and silhouette), `07_pca_scatter.png` (PC1 vs PC2),
+   `08_centroides.png` (trajectories), `10_composicion_clases.png`, and
+   `13_mercado_cativo_livre_gd.png`. Export at 300 dpi.
+4. **Tables.** Tables 4, 6, 9, and 10 are essential; the others can move to
+   supplementary material if the page limit is tight.
+5. **Data and code.** Include the repository URL or a reproducibility appendix
+   with the four pipeline commands and seed 42.
+6. **Data citation.** Cite ANEEL/SAMP with the extraction date and the 2021-01 to
+   2026-08 window, noting the exclusion of 2026-09 as a partial month.
 
-**Extensión estimada del cuerpo actual:** 13–14 páginas en formato de una
-columna con las seis figuras indicadas y las tablas 4, 6, 9 y 10.
+**Estimated length of the current body:** 13–14 pages in single-column format
+with the six indicated figures and Tables 4, 6, 9, and 10.

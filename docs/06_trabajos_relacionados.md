@@ -1,151 +1,150 @@
-# Trabajos relacionados y posicionamiento
+# Related work and positioning
 
-Este documento resume las corrientes de literatura relevantes, qué aporta cada una
-y dónde se ubica este proyecto. No pretende ser una revisión exhaustiva: pretende
-justificar las decisiones metodológicas y delimitar el vacío de investigación.
-
----
-
-## 1. Clustering de curvas de carga
-
-La literatura clásica de *load profiling* agrupa curvas de demanda para tarifas,
-pronóstico y segmentación de clientes.
-
-- **Chicco (2012)** revisa y compara métodos de agrupamiento de curvas de carga,
-  con énfasis en la elección de la medida de distancia, la normalización y el
-  número de grupos. Es la referencia más directa para justificar que **la
-  normalización por fila y la comparación entre representaciones** no son un
-  detalle, sino una decisión metodológica central.
-- **Chicco, Napoli & Piglione (2006)** comparan técnicas de clustering para
-  clasificación de clientes eléctricos y muestran que distintos algoritmos pueden
-  producir particiones similares si la representación es adecuada. Eso respalda la
-  idea de que **la representación pesa más que el algoritmo**, que es exactamente
-  lo que aparece en el DoE de este proyecto.
-- **Rhodes et al. (2014)** clusterizan perfiles residenciales y discuten la
-  sensibilidad a la normalización y a la ventana temporal. Su conclusión es
-  consistente con la nuestra: normalizar cambia el objeto de análisis de “cuánto”
-  a “cómo”.
-- **Haben, Singleton & Grindrod (2016)** usan datos de medidores inteligentes para
-  identificar patrones de comportamiento y discuten la estabilidad de los grupos.
-  Aportan el marco de validación que aquí se adapta con ARI y submuestreo.
-
-**Diferencia con este proyecto.** Esa literatura trabaja con curvas horarias o
-diarias de clientes individuales o de una muestra de hogares. Aquí la unidad es un
-**segmento agregado distribuidora × clase**, con granularidad mensual y horizonte
-de 68 meses. El problema no es “qué cliente se parece a cuál”, sino “qué segmento
-de mercado se comporta igual a lo largo del tiempo”.
+This document summarizes the relevant literature streams, what each contributes,
+and where this project fits. It is not intended as an exhaustive review: it aims
+to justify the methodological decisions and delimit the research gap.
 
 ---
 
-## 2. Clustering de series temporales
+## 1. Load curve clustering
 
-- **Liao (2005)** y **Aghabozorgi, Shirkhorshidi & Teh (2015)** sistematizan el
-  clustering de series temporales: representación, medida de distancia, prototipo
-  y validación. Este proyecto se apoya en esa taxonomía para justificar las cinco
-  representaciones comparadas (serie completa, perfil estacional, descriptores,
-  PCA de serie y PCA estacional).
-- **Paparrizos & Gravano (2015)** proponen *k-Shape*, que alinea series y usa una
-  medida de forma. Su crítica a la distancia euclidiana es válida, pero aquí las
-  series están alineadas por mes calendario y normalizadas; no hay desfase
-  arbitrario que justifique alineamiento dinámico. Se deja como extensión.
-- **Teeraratkul, O'Neill & Lall (2017)** usan enfoques basados en forma para
-  clustering y predicción de curvas de carga. Refuerzan la idea de que la forma
-  normalizada es una representación válida y predictiva.
+The classical *load profiling* literature groups demand curves for tariffs,
+forecasting, and customer segmentation.
 
-**Diferencia.** La mayoría de estos trabajos optimiza la representación para
-pronóstico de corto plazo. Aquí el objetivo es **describir trayectorias de mercado
-y sustentar decisiones**, por lo que la interpretabilidad de los descriptores y la
-estabilidad de la partición pesan tanto como la métrica de separación.
+- **Chicco (2012)** reviews and compares methods for clustering load curves,
+  with emphasis on the choice of distance measure, normalization, and the number
+  of groups. It is the most direct reference for justifying that **row-wise
+  normalization and comparison across representations** are not a detail, but a
+  central methodological decision.
+- **Chicco, Napoli & Piglione (2006)** compare clustering techniques for
+  electricity customer classification and show that different algorithms can
+  produce similar partitions if the representation is appropriate. This
+  supports the idea that **representation matters more than the algorithm**,
+  which is exactly what appears in this project's DoE.
+- **Rhodes et al. (2014)** cluster residential profiles and discuss sensitivity
+  to normalization and to the time window. Their conclusion is consistent with
+  ours: normalizing changes the object of analysis from "how much" to "how".
+- **Haben, Singleton & Grindrod (2016)** use smart meter data to identify
+  behavioral patterns and discuss cluster stability. They provide the validation
+  framework adapted here with ARI and subsampling.
 
----
-
-## 3. Estabilidad y selección de modelos de clustering
-
-- **Ben-David, von Luxburg & Pál (2006)** advierten que la estabilidad por sí sola
-  no identifica el número correcto de clústeres. Por eso este proyecto **no usa la
-  estabilidad como único criterio**: la combina con silhouette, Davies–Bouldin,
-  Calinski–Harabasz y balance en un score multicriterio.
-- **von Luxburg (2010)** y **Hennig (2007)** ofrecen marcos para evaluar
-  estabilidad por remuestreo. El esquema 80/20 con ARI sigue esa línea.
-- **Milligan & Cooper (1985)** comparan procedimientos para decidir el número de
-  grupos; su conclusión es que ningún criterio domina en todos los escenarios. Eso
-  justifica el enfoque multicriterio y la publicación del ranking completo.
-- **Steinley (2006)** y **Jain (2010)** resumen fortalezas y límites de KMeans:
-  eficiencia, sensibilidad a la inicialización y necesidad de fijar `k`. Aquí se
-  mitiga con `n_init=10`, semilla fija y comparación con jerárquicos.
-
-**Posicionamiento.** El proyecto no propone un nuevo algoritmo. Propone un **marco
-de selección reproducible** para un problema aplicado, con un DoE amplio y
-trazabilidad. Esa es una contribución metodológica, no algorítmica.
+**Difference from this project.** That literature works with hourly or daily
+curves of individual customers or a sample of households. Here the unit is an
+**aggregated utility × class segment**, with monthly granularity and a 68-month
+horizon. The problem is not "which customer resembles which", but "which market
+segment behaves the same way over time".
 
 ---
 
-## 4. Pronóstico y planificación de demanda
+## 2. Time-series clustering
 
-- **Hong & Fan (2016)** revisan el pronóstico probabilístico de carga y muestran
-  que la calidad del pronóstico depende de la segmentación previa y de la
-  estabilidad de los patrones. Los arquetipos de este proyecto son un insumo
-  natural para ese paso.
-- La literatura de planificación de expansión suele usar modelos agregados por
-  región o subsistema. Este trabajo ofrece una segmentación **transversal a la
-  geografía**, basada en comportamiento, que puede alimentar escenarios
-  diferenciados.
+- **Liao (2005)** and **Aghabozorgi, Shirkhorshidi & Teh (2015)** systematize
+  time-series clustering: representation, distance measure, prototype, and
+  validation. This project draws on that taxonomy to justify the five compared
+  representations (full series, seasonal profile, descriptors, series PCA, and
+  seasonal PCA).
+- **Paparrizos & Gravano (2015)** propose *k-Shape*, which aligns series and uses
+  a shape-based measure. Their criticism of Euclidean distance is valid, but
+  here the series are aligned by calendar month and normalized; there is no
+  arbitrary offset that would justify dynamic time warping. It is left as an
+  extension.
+- **Teeraratkul, O'Neill & Lall (2017)** use shape-based approaches for clustering
+  and prediction of load curves. They reinforce the idea that normalized shape
+  is a valid and predictive representation.
 
-**Diferencia.** No se construye un modelo de pronóstico. Se construye la
-**tipología** que un modelo de pronóstico o un plan de expansión puede usar para
-no aplicar un supuesto único a todo el mercado.
-
----
-
-## 5. Mercado eléctrico brasileño y datos abiertos
-
-- **ANEEL/SAMP** publica mensualmente el mercado por distribuidora, clase, tipo de
-  mercado y detalle. Es una fuente abierta, auditable y de cobertura nacional.
-- El mercado se divide entre **ACR** (ambiente de contratación regulada, “cativo”)
-  y **ACL** (ambiente de contratación libre). La migración de consumidores al ACL
-  y la **generación distribuida** (compensación de energía) son fenómenos
-  estructurales del período 2021-2026.
-- La literatura brasileña suele analizar el mercado por subsistema, estado o
-  agente, no por **segmento distribuidora × clase con foco en trayectoria**.
-
-**Vacío.** No se encontró un trabajo que:
-
-1. use datos abiertos regulatorios brasileños a nivel segmento distribuidora ×
-   clase;
-2. cubra un horizonte plurianual completo (68 meses);
-3. compare sistemáticamente representaciones y algoritmos con un DoE amplio;
-4. evalúe estabilidad por remuestreo y asociación con la clase;
-5. traduzca los arquetipos en exposición por distribuidora y decisiones.
-
-Ese conjunto es el aporte del proyecto.
+**Difference.** Most of these works optimize the representation for short-term
+forecasting. Here the goal is **to describe market trajectories and support
+decisions**, so descriptor interpretability and partition stability weigh as much
+as the separation metric.
 
 ---
 
-## 6. Tabla de posicionamiento
+## 3. Stability and selection of clustering models
 
-| Corriente | Unidad | Horizonte | Foco | Este proyecto |
+- **Ben-David, von Luxburg & Pál (2006)** warn that stability alone does not
+  identify the correct number of clusters. Therefore this project **does not use
+  stability as the sole criterion**: it combines it with silhouette,
+  Davies–Bouldin, Calinski–Harabasz, and balance in a multicriteria score.
+- **von Luxburg (2010)** and **Hennig (2007)** provide frameworks for assessing
+  stability by resampling. The 80/20 scheme with ARI follows that line.
+- **Milligan & Cooper (1985)** compare procedures for deciding the number of
+  groups; their conclusion is that no criterion dominates in all scenarios. This
+  justifies the multicriteria approach and the publication of the full ranking.
+- **Steinley (2006)** and **Jain (2010)** summarize the strengths and limitations
+  of KMeans: efficiency, sensitivity to initialization, and the need to fix `k`.
+  Here this is mitigated with `n_init=10`, a fixed seed, and comparison with
+  hierarchical methods.
+
+**Positioning.** The project does not propose a new algorithm. It proposes a
+**reproducible selection framework** for an applied problem, with a broad DoE and
+traceability. This is a methodological, not algorithmic, contribution.
+
+---
+
+## 4. Demand forecasting and planning
+
+- **Hong & Fan (2016)** review probabilistic load forecasting and show that
+  forecast quality depends on prior segmentation and pattern stability. The
+  archetypes of this project are a natural input to that step.
+- The expansion planning literature typically uses models aggregated by region
+  or subsystem. This work offers a segmentation **across geography**, based on
+  behavior, that can feed differentiated scenarios.
+
+**Difference.** No forecasting model is built. What is built is the **typology**
+that a forecasting model or expansion plan can use to avoid applying a single
+assumption to the entire market.
+
+---
+
+## 5. Brazilian electricity market and open data
+
+- **ANEEL/SAMP** publishes monthly market data by utility, class, market type,
+  and detail. It is an open, auditable source with national coverage.
+- The market is divided between **ACR** (regulated contracting environment,
+  "cativo") and **ACL** (free contracting environment). Consumer migration to the
+  ACL and **distributed generation** (energy compensation) are structural
+  phenomena of the 2021-2026 period.
+- The Brazilian literature typically analyzes the market by subsystem, state, or
+  agent, not by **utility × class segment with a focus on trajectory**.
+
+**Gap.** No work was found that:
+
+1. uses Brazilian regulatory open data at the utility × class segment level;
+2. covers a complete multi-year horizon (68 months);
+3. systematically compares representations and algorithms with a broad DoE;
+4. assesses stability by resampling and association with class;
+5. translates archetypes into exposure by utility and decisions.
+
+Together, these constitute the project's contribution.
+
+---
+
+## 6. Positioning table
+
+| Stream | Unit | Horizon | Focus | This project |
 |---|---|---|---|---|
-| Load profiling clásico | cliente / curva horaria | días-semanas | tarifa, segmentación | segmento agregado, 68 meses |
-| Smart meter clustering | hogar | horas-días | comportamiento | mercado regulado agregado |
-| Time-series clustering | serie genérica | variable | algoritmo | comparación de representaciones |
-| Pronóstico de demanda | región / sistema | meses-años | precisión | tipología para escenarios |
-| Regulación ANEEL | agente / subsistema | anual | cumplimiento | segmento × clase, trayectoria |
+| Classical load profiling | customer / hourly curve | days–weeks | tariff, segmentation | aggregated segment, 68 months |
+| Smart meter clustering | household | hours–days | behavior | aggregated regulated market |
+| Time-series clustering | generic series | variable | algorithm | comparison of representations |
+| Demand forecasting | region / system | months–years | accuracy | typology for scenarios |
+| ANEEL regulation | agent / subsystem | annual | compliance | segment × class, trajectory |
 
 ---
 
-## 7. Contribuciones
+## 7. Contributions
 
-1. **Empírica:** evidencia de tres arquetipos estables en el cativo brasileño y de
-   una contracción extendida compatible con migración al libre/GD.
-2. **Metodológica:** DoE de 504 corridas con comparación en espacio común,
-   estabilidad por submuestreo y selección multicriterio documentada.
-3. **Aplicada:** matriz de decisión y tablero de exposición por distribuidora.
-4. **Reproducibilidad:** pipeline, notebooks ejecutados, MLflow, figuras y tablas
-   regenerables.
+1. **Empirical:** evidence of three stable archetypes in the Brazilian captive
+   market and of widespread contraction consistent with migration to the
+   free market/GD.
+2. **Methodological:** DoE of 504 runs with comparison in a common space,
+   stability by subsampling, and documented multicriteria selection.
+3. **Applied:** decision matrix and exposure dashboard by utility.
+4. **Reproducibility:** pipeline, executed notebooks, MLflow, regenerable figures
+   and tables.
 
 ---
 
-## 8. Referencias
+## 8. References
 
 - Aghabozorgi, S., Shirkhorshidi, A. S., & Teh, Y. W. (2015). Time-series
   clustering – A decade review. *Information Systems*, 53, 16–38.
@@ -188,8 +187,8 @@ Ese conjunto es el aporte del proyecto.
 - Rousseeuw, P. J. (1987). Silhouettes: a graphical aid to the interpretation and
   validation of cluster analysis. *Journal of Computational and Applied
   Mathematics*, 20, 53–65.
-- Shcherbakov, M. et al. (2014). Lean Data Science Research Life Cycle. Referencia
-  metodológica citada en el material de IND2622.
+- Shcherbakov, M. et al. (2014). Lean Data Science Research Life Cycle.
+  Methodological reference cited in the IND2622 course material.
 - Steinley, D. (2006). K-means clustering: a half-century synthesis. *British
   Journal of Mathematical and Statistical Psychology*, 59(1), 1–34.
 - Teeraratkul, T., O'Neill, D., & Lall, S. (2017). Shape-based approach to

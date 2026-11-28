@@ -1,130 +1,131 @@
-# Respuesta a las críticas de la reunión del 10 de noviembre
+# Response to the critiques from the November 10 meeting
 
-La reunión con la profesora dejó cinco objeciones. Este documento las responde una
-por una, con la cita, el diagnóstico, la corrección implementada y la evidencia
-verificable.
+The meeting with the professor raised five objections. This document answers them
+one by one, with the quotation, the diagnosis, the implemented correction and the
+verifiable evidence.
 
 ---
 
-## Crítica 1 — “No entiendo cuál es la unidad de análisis”
+## Critique 1 — “I don't understand what the unit of analysis is”
 
-> *“No estoy consiguiendo entender qué es cada dato: ¿es un consumidor, una
-> distribuidora, un binomio, qué es? […] Cada línea de la tabla ¿qué es?”*
+> *“I'm not managing to understand what each datum is: is it a consumer, a
+> distributor, a pair, what is it? […] What is each row of the table?”*
 
-### Diagnóstico
+### Diagnosis
 
-La respuesta anterior (“es el binomio distribuidora × clase”) era correcta pero
-insuficiente: no decía **qué contiene cada fila**, **qué representa cada columna**
-ni **por qué esa unidad y no otra**. Además, la presentación mezclaba la matriz
-cruda con la matriz normalizada y no quedaba claro qué se estaba agrupando.
+The previous answer (“it is the distributor × class pair”) was correct but
+insufficient: it did not say **what each row contains**, **what each column
+represents** or **why this unit and not another**. In addition, the presentation
+mixed the raw matrix with the normalized matrix and it was unclear what was
+being clustered.
 
-### Corrección
+### Correction
 
-1. **Definición formal y explícita:**
+1. **Formal and explicit definition:**
 
    ```
    unidad = distribuidora × clase de consumo
    X_u = [consumo_2021-01, …, consumo_2026-08] ∈ ℝ^68
    ```
 
-   Cada fila es un **segmento de mercado**, no un consumidor. Cada columna es un
-   mes. El valor es el consumo facturado en el mercado cativo, en MWh.
+   Each row is a **market segment**, not a consumer. Each column is a month.
+   The value is billed consumption in the cativo market, in MWh.
 
-2. **Diccionario de datos completo:** `docs/01_diccionario_datos.md` describe las
-   18 columnas crudas, las 6 derivadas y las 19 features.
+2. **Complete data dictionary:** `docs/01_diccionario_datos.md` describes the
+   18 raw columns, the 6 derived columns and the 19 features.
 
-3. **Embudo de filas:** 6.671.150 → 2.116.425 → 302.717 → 55.140 → 700.
+3. **Row funnel:** 6.671.150 → 2.116.425 → 302.717 → 55.140 → 700.
 
-4. **Trazabilidad en notebook:** `notebooks/01_calidad_y_unidad_analisis.ipynb`
-   muestra una fila cruda, el problema de `VlrMercado` y la construcción del panel.
+4. **Traceability in notebook:** `notebooks/01_calidad_y_unidad_analisis.ipynb`
+   shows a raw row, the `VlrMercado` problem and the construction of the panel.
 
-### Evidencia
+### Evidence
 
-- 700 unidades, 101 distribuidoras, 99,4 % del consumo filtrado.
-- Tabla de unidades incluida en `reports/tables/final_labels.csv`.
-- Figura `02_unidades.png`.
+- 700 units, 101 distributors, 99,4 % of filtered consumption.
+- Table of included units in `reports/tables/final_labels.csv`.
+- Figure `02_unidades.png`.
 
-### Respuesta oral (20 s)
+### Oral response (20 s)
 
-> “Cada fila es un segmento: una distribuidora y una clase de consumo. No es un
-> consumidor porque ANEEL no publica microdatos. Cada columna es un mes; la fila
-> completa es la serie de 68 meses de ese segmento. Agrupamos segmentos, no
-> clientes, y eso es lo que permite decidir sobre tarifas, retención y
-> planificación.”
+> “Each row is a segment: a distributor and a consumption class. It is not a
+> consumer because ANEEL does not publish microdata. Each column is a month; the
+> full row is the 68-month series for that segment. We cluster segments, not
+> customers, and that is what makes it possible to decide on tariffs, retention
+> and planning.”
 
 ---
 
-## Crítica 2 — “¿Para qué sirve agrupar eso? ¿Qué haces diferente con cada grupo?”
+## Critique 2 — “What is the point of clustering this? What do you do differently with each group?”
 
-> *“Si agrupo clientes, puedo hacer campañas distintas. Si agrupo alumnos, puedo
-> pensar jornadas distintas. Para la unidad que ustedes agrupan, ¿qué pueden hacer
-> de forma diferente? No estoy entendiendo el problema.”*
+> *“If I cluster customers, I can run different campaigns. If I cluster students,
+> I can design different journeys. For the unit you are clustering, what can you
+> do differently? I'm not understanding the problem.”*
 
-### Diagnóstico
+### Diagnosis
 
-El proyecto anterior mostraba clústeres pero no consecuencias. “Tres arquetipos”
-no es una decisión. Faltaba el puente entre resultado y acción.
+The previous project showed clusters but no consequences. “Three archetypes”
+is not a decision. The bridge between result and action was missing.
 
-### Corrección
+### Correction
 
-Se construyó una **matriz de decisión** explícita:
+A **decision matrix** was built explicitly:
 
-| Arquetipo | Señal | Prioridad | Acción | Indicador |
+| Archetype | Signal | Priority | Action | Indicator |
 |---|---|---|---|---|
-| Contracción sostenida | −1,12 %/mes; −43 % en 12 m | Alta | Revisar precio/contrato y riesgo de fuga al libre; priorizar retención en segmentos grandes | Δ consumo trimestral; share cativo vs libre |
-| Base estable | tendencia ~0; alta persistencia | Media | Mantener y monitorear cambios de régimen | alerta si la tendencia absoluta > 0,5 %/mes |
-| Crecimiento acelerado | +38 % en 12 m; iluminación/poder público | Media-alta | Asegurar capacidad y cobertura; revisar proyección | error de pronóstico; % de crecimiento |
+| Contracción sostenida | −1,12 %/month; −43 % in 12 m | High | Review price/contract and free-market churn risk; prioritize retention in large segments | Δ quarterly consumption; cativo vs free share |
+| Base estable | trend ~0; high persistence | Medium | Maintain and monitor regime changes | alert if absolute trend > 0,5 %/month |
+| Crecimiento acelerado | +38 % in 12 m; Iluminação pública / Poder público | Medium-high | Ensure capacity and coverage; review projection | forecast error; % growth |
 
-Además, se agregó la vista por distribuidora
-(`reports/tables/final_exposicion_distribuidoras.csv`), que traduce el arquetipo a
-**exposición del cativo**:
+In addition, the view by distributor was added
+(`reports/tables/final_exposicion_distribuidoras.csv`), which translates the
+archetype into **cativo exposure**:
 
-- 36 distribuidoras tienen la contracción como grupo dominante.
-- Las cinco mayores tienen entre 30 % y 48 % de su consumo en contracción.
-- El cuadrante tendencia × volatilidad permite priorizar revisión de tarifa y
-  planificación de red.
+- 36 distributors have contraction as the dominant group.
+- The five largest have between 30 % and 48 % of their consumption in contraction.
+- The trend × volatility quadrant makes it possible to prioritize tariff review
+  and network planning.
 
-### Por qué la unidad sí permite decidir
+### Why the unit does support decisions
 
-| Decisión | Cómo se usa el arquetipo |
+| Decision | How the archetype is used |
 |---|---|
-| Retención de mercado cativo | identificar segmentos en contracción y su peso |
-| Revisión tarifaria | comparar distribuidoras con mezcla de arquetipos similar |
-| Planificación de red | separar crecimiento acelerado de base estable |
-| Proyección de demanda | aplicar supuesto de tendencia por arquetipo, no uno global |
-| Seguimiento regulatorio | alertar cambios de régimen por segmento |
+| Cativo market retention | identify contracting segments and their weight |
+| Tariff review | compare distributors with similar archetype mixes |
+| Network planning | separate accelerated growth from stable base |
+| Demand forecasting | apply a trend assumption per archetype, not one global one |
+| Regulatory monitoring | alert regime changes by segment |
 
-### Evidencia
+### Evidence
 
-- `docs/03_resultados.md` §4 y §7.
+- `docs/03_resultados.md` §4 and §7.
 - `notebooks/04_resultados_y_decision.ipynb` §6.
-- Figura `11_exposicion_distribuidoras.png`.
+- Figure `11_exposicion_distribuidoras.png`.
 
-### Respuesta oral (25 s)
+### Oral response (25 s)
 
-> “El arquetipo no es un cliente: es un segmento de mercado. Con él, una
-> distribuidora sabe qué parte de su cativo está en contracción, cuánto pesa y en
-> qué clase. Eso alimenta tres decisiones: retención, revisión tarifaria y
-> proyección de demanda. La matriz de decisión está en el documento y el tablero
-> por distribuidora también.”
+> “The archetype is not a customer: it is a market segment. With it, a
+> distributor knows what part of its cativo is in contraction, how much it weighs
+> and in which class. That feeds three decisions: retention, tariff review and
+> demand forecasting. The decision matrix is in the document, and so is the
+> distributor dashboard.”
 
 ---
 
-## Crítica 3 — “Nueve escenarios son insuficientes”
+## Critique 3 — “Nine scenarios are insufficient”
 
-> *“Un plan de experimentación de un proyecto de ciencia de datos con nueve
-> ejecuciones es muy poco. No alcanza para garantizar robustez. […] Tienen que
-> explicar cuántos escenarios se ejecutaron de verdad.”*
+> *“An experimentation plan for a data science project with nine runs is very
+> little. It is not enough to guarantee robustness. […] You have to explain how
+> many scenarios were actually run.”*
 
-### Diagnóstico
+### Diagnosis
 
-Correcto. Nueve corridas no permiten separar representación, escalado, algoritmo y
-`k`. Además, el número estaba mal presentado: se hablaba de “9 escenarios” cuando
-en realidad eran 9 combinaciones de una matriz más amplia.
+Correct. Nine runs do not allow separating representation, scaling, algorithm and
+`k`. Moreover, the number was presented incorrectly: it spoke of “9 scenarios”
+when in fact they were 9 combinations of a broader matrix.
 
-### Corrección
+### Correction
 
-**504 corridas** con factorial completo sobre 18 pipelines válidos:
+**504 runs** with a full factorial over 18 valid pipelines:
 
 ```
 18 pipelines (representación × escalado)
@@ -133,133 +134,133 @@ en realidad eran 9 combinaciones de una matriz más amplia.
 = 504
 ```
 
-- Todas registradas en MLflow (`ANEEL_Clustering_DoE`).
-- Métricas en espacio propio y en espacio de referencia común.
-- Estabilidad por submuestreo 80/20 en todas las corridas.
-- Ranking multicriterio con filtros de interpretabilidad (68 candidatas).
+- All logged in MLflow (`ANEEL_Clustering_DoE`).
+- Metrics in own space and in common reference space.
+- 80/20 subsampling stability in all runs.
+- Multicriteria ranking with interpretability filters (68 candidates).
 
-### Evidencia
+### Evidence
 
-| Elemento | Dónde |
+| Element | Where |
 |---|---|
-| 504 corridas crudas | `reports/tables/doe_resultados.csv` |
+| 504 raw runs | `reports/tables/doe_resultados.csv` |
 | Ranking | `reports/tables/doe_ranking.csv` |
 | Top 20 | `reports/tables/doe_top20.csv` |
-| Registro MLflow | `mlflow.db` (experimento `ANEEL_Clustering_DoE`) |
-| Análisis | `notebooks/03_doe_y_mlflow.ipynb` |
-| Metodología | `docs/02_metodologia.md` §5 |
+| MLflow log | `mlflow.db` (experiment `ANEEL_Clustering_DoE`) |
+| Analysis | `notebooks/03_doe_y_mlflow.ipynb` |
+| Methodology | `docs/02_metodologia.md` §5 |
 
-### Respuesta oral (20 s)
+### Oral response (20 s)
 
-> “La crítica era correcta. Pasamos de 9 a 504 corridas: 18 pipelines de
-> representación y escalado, por 4 algoritmos, por k de 2 a 8. Cada corrida está
-> en MLflow con sus métricas y su estabilidad. No elegimos la primera que funcionó:
-> hay un ranking y un criterio explícito.”
+> “The critique was correct. We went from 9 to 504 runs: 18 representation and
+> scaling pipelines, times 4 algorithms, times k from 2 to 8. Every run is in
+> MLflow with its metrics and its stability. We did not pick the first one that
+> worked: there is a ranking and an explicit criterion.”
 
 ---
 
-## Crítica 4 — “El scatter plot tenía la misma variable en X y en Y”
+## Critique 4 — “The scatter plot had the same variable on X and Y”
 
-> *“Aquel gráfico tenía la misma variable en el eje X y en el eje Y. ¿Cuál es el
-> objetivo de poner un gráfico que tenga la misma variable en X y en Y?”*
+> *“That chart had the same variable on the X axis and on the Y axis. What is
+> the point of a chart that has the same variable on X and Y?”*
 
-### Diagnóstico
+### Diagnosis
 
-El gráfico anterior enfrentaba dos columnas que en la práctica representaban lo
-mismo (o casi), por lo que la “separación perfecta” era un artefacto visual. No
-tenía ejes interpretables ni una proyección justificada.
+The previous chart plotted two columns that in practice represented the same
+thing (or nearly), so the “perfect separation” was a visual artifact. It had no
+interpretable axes and no justified projection.
 
-### Corrección
+### Correction
 
-La figura `07_pca_scatter.png` ahora usa **PC1 vs PC2** de la serie estandarizada
-por fila:
+Figure `07_pca_scatter.png` now uses **PC1 vs PC2** of the row-standardized
+series:
 
-- PC1 y PC2 son componentes ortogonales, no la misma variable.
-- El porcentaje de varianza explicada se reporta en los ejes.
-- El color es el arquetipo asignado por el modelo final.
-- La separación se lee como estructura en el plano, no como identidad de ejes.
+- PC1 and PC2 are orthogonal components, not the same variable.
+- The percentage of explained variance is reported on the axes.
+- The color is the archetype assigned by the final model.
+- Separation is read as structure in the plane, not as identity of axes.
 
-Además, la evidencia principal de separación ya no es el scatter: son los
-**centroides normalizados** (`08_centroides.png`) y las **distribuciones de
-descriptores** (`09_descriptores.png`), que muestran la separación en las variables
-que realmente usa el clustering.
+In addition, the main evidence of separation is no longer the scatter: it is the
+**normalized centroids** (`08_centroides.png`) and the **descriptor
+distributions** (`09_descriptores.png`), which show separation in the variables
+that clustering actually uses.
 
-### Evidencia
+### Evidence
 
-- `reports/figures/07_pca_scatter.png` (PC1 vs PC2, con varianza en ejes).
+- `reports/figures/07_pca_scatter.png` (PC1 vs PC2, with variance on axes).
 - `reports/figures/08_centroides.png`.
 - `notebooks/04_resultados_y_decision.ipynb` §1.
-- Código: `src/select_final.py`, función `fig_pca`.
+- Code: `src/select_final.py`, function `fig_pca`.
 
-### Respuesta oral (15 s)
+### Oral response (15 s)
 
-> “Tenían razón: el scatter anterior no tenía ejes interpretables. Lo reemplazamos
-> por PC1 vs PC2, con la varianza explicada en cada eje y el color del arquetipo.
-> Pero la evidencia fuerte no es el scatter: son los centroides y los descriptores,
-> que muestran la separación en las 68 dimensiones que usa el modelo.”
+> “You were right: the previous scatter had no interpretable axes. We replaced
+> it with PC1 vs PC2, with explained variance on each axis and archetype color.
+> But the strong evidence is not the scatter: it is the centroids and the
+> descriptors, which show separation in the 68 dimensions the model uses.”
 
 ---
 
-## Crítica 5 (transversal) — “Son series temporales y las agrupan sin mirar la temporalidad”
+## Critique 5 (cross-cutting) — “These are time series and you clustered them without looking at temporality”
 
-> *“Tengo la impresión de que sus datos son series temporales y ustedes están
-> agrupando cosas que en realidad son series temporales, sin mirar la temporalidad
-> de ese dato.”*
+> *“I have the impression that your data are time series and you are clustering
+> things that are actually time series, without looking at the temporality of
+> that data.”*
 
-### Diagnóstico
+### Diagnosis
 
-La matriz de 69 columnas **sí** conserva la temporalidad, pero la presentación no
-lo hacía evidente y la normalización podía interpretarse como una pérdida de la
-secuencia.
+The 69-column matrix **does** preserve temporality, but the presentation did not
+make it evident and the normalization could be interpreted as a loss of the
+sequence.
 
-### Corrección
+### Correction
 
-1. **La representación principal es la serie completa de 68 meses**, no un resumen
-   transversal. Cada columna es un mes y el orden importa.
-2. **Features temporales explícitas:** tendencia, crecimiento 12 m, YoY, drawdown,
-   autocorrelaciones, estacionalidad y codificación circular del pico/valle.
-3. **Centroides temporales:** `08_centroides.png` muestra la trayectoria media de
-   cada arquetipo a lo largo de los 68 meses.
-4. **La ventana se declara:** 2021-01 a 2026-08; 2026-09 se excluye por parcial.
-5. **La estabilidad se mide remuestreando unidades**, no meses; se declara como
-   limitación y se propone validación temporal hacia adelante como trabajo futuro.
+1. **The main representation is the full 68-month series**, not a cross-sectional
+   summary. Each column is a month and order matters.
+2. **Explicit temporal features:** trend, 12-month growth, YoY, drawdown,
+   autocorrelations, seasonality and circular encoding of the peak/trough.
+3. **Temporal centroids:** `08_centroides.png` shows the mean trajectory of each
+   archetype over the 68 months.
+4. **The window is declared:** 2021-01 to 2026-08; 2026-09 is excluded as
+   partial.
+5. **Stability is measured by resampling units**, not months; it is declared as
+   a limitation and forward temporal validation is proposed as future work.
 
-### Evidencia
+### Evidence
 
-- `notebooks/02_representaciones_y_normalizacion.ipynb` §1 y §2.
+- `notebooks/02_representaciones_y_normalizacion.ipynb` §1 and §2.
 - `docs/01_diccionario_datos.md` §6.3.
 - `reports/figures/08_centroides.png`.
 
-### Respuesta oral (20 s)
+### Oral response (20 s)
 
-> “Sí miramos la temporalidad: la unidad es la serie completa de 68 meses y las
-> features son de trayectoria, no de un corte transversal. El clustering agrupa
-> formas de series. La estabilidad que reportamos es por remuestreo de unidades;
-> la validación temporal hacia adelante es el siguiente paso, y la declaramos como
-> límite.”
+> “Yes, we did look at temporality: the unit is the full 68-month series and the
+> features are trajectory-based, not cross-sectional. The clustering groups
+> series shapes. The stability we report is by resampling units; forward temporal
+> validation is the next step, and we declare it as a limit.”
 
 ---
 
-## Resumen antes / después
+## Before / after summary
 
-| Crítica | Antes | Ahora |
+| Critique | Before | Now |
 |---|---|---|
-| Unidad de análisis | “binomio” sin definición operativa | definición formal + 700 unidades auditables + diccionario |
-| Utilidad | 3 clústeres sin consecuencias | matriz de decisión + exposición por distribuidora |
-| DoE | 9 escenarios | 504 corridas + espacio común + estabilidad + MLflow |
-| Scatter | ejes duplicados / no interpretables | PC1 vs PC2 + centroides + descriptores |
-| Temporalidad | no explicitada | serie de 68 meses + features de trayectoria + límite declarado |
+| Unit of analysis | “pair” without operational definition | formal definition + 700 auditable units + dictionary |
+| Usefulness | 3 clusters without consequences | decision matrix + exposure by distributor |
+| DoE | 9 scenarios | 504 runs + common space + stability + MLflow |
+| Scatter | duplicated / non-interpretable axes | PC1 vs PC2 + centroids + descriptors |
+| Temporality | not made explicit | 68-month series + trajectory features + declared limit |
 
 ---
 
-## Lo que se reconoce como límite (no se oculta)
+## What is acknowledged as a limitation (not hidden)
 
-1. La clase explica parte de la estructura (V ajustado 0,195; ARI 0,333).
-2. El cativo mide consumo facturado, no consumo físico.
-3. No hay validación temporal hacia adelante todavía.
-4. La acción recomendada necesita validación con negocio.
-5. Orange queda como verificación visual en entorno separado, no como motor del
-   resultado.
+1. Class explains part of the structure (adjusted V 0,195; ARI 0,333).
+2. Cativo measures billed consumption, not physical consumption.
+3. No forward temporal validation yet.
+4. The recommended action needs validation with the business.
+5. Orange remains a visual verification in a separate environment, not the
+   engine of the result.
 
-Reconocer estos límites es parte de la respuesta: la profesora no pidió ocultar
-incertidumbre, pidió claridad sobre qué se está agrupando y para qué.
+Acknowledging these limits is part of the answer: the professor did not ask to
+hide uncertainty, she asked for clarity about what is being clustered and why.

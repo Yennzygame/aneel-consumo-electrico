@@ -1,25 +1,25 @@
-"""Diseno de Experimentos (DoE) para clustering de perfiles de consumo ANEEL.
+"""Design of Experiments (DoE) for clustering of ANEEL consumption profiles.
 
-Factores
---------
-A. Representacion (features): serie68, estacional12, descriptores, PCA2/3.
-B. Escalado / preprocesamiento: z por fila, log+z por fila, minmax por fila,
-   z por columna, robust por columna, winsorizado, etc.
-C. Algoritmo: K-Means, Ward, Average, Complete.
+Factors
+-------
+A. Representation (features): serie68, estacional12, descriptores, PCA2/3.
+B. Scaling / preprocessing: row z-score, row log+z-score, row minmax,
+   column z-score, column robust, winsorization, etc.
+C. Algorithm: K-Means, Ward, Average, Complete.
 D. k: 2..8.
 
-Para cada combinacion se calculan metricas en el espacio de clustering y en un
-ESPACIO DE REFERENCIA COMUN (serie de 68 meses estandarizada por fila). Esto
-permite comparar representaciones de distinta dimensionalidad sin favorecer
-artificialmente a las de menos dimensiones.
+For each combination, metrics are computed in the clustering space and in a
+COMMON REFERENCE SPACE (68-month series standardized by row). This makes it
+possible to compare representations of different dimensionality without
+artificially favoring those with fewer dimensions.
 
-Tambien se calcula estabilidad por submuestreo (80/20, 10 repeticiones): se
-reentrena en el 80% y se asignan las unidades retenidas al centroide mas
-cercano; se mide ARI contra la particion completa.
+Subsampling stability is also computed (80/20, 10 repetitions): retrain on
+80% and assign the retained units to the nearest centroid; measure ARI against
+the full partition.
 
-Uso:
-    python -m src.doe --quick      # prueba rapida
-    python -m src.doe --full       # DoE completo (~500 corridas)
+Usage:
+    python -m src.doe --quick      # quick test
+    python -m src.doe --full       # full DoE (~500 runs)
 """
 from __future__ import annotations
 
@@ -54,7 +54,7 @@ from src.aneel_pipeline import (
 )
 
 # ---------------------------------------------------------------------------
-# Datos
+# Data
 # ---------------------------------------------------------------------------
 
 
@@ -64,7 +64,7 @@ def cargar_datos() -> dict[str, pd.DataFrame]:
     desc = pd.read_csv(C.PROCESSED_DIR / "descriptores.csv", index_col=0)
     pca_serie = pd.read_csv(C.PROCESSED_DIR / "pca_serie68.csv", index_col=0)
 
-    # PCA del perfil estacional (se calcula una vez y se guarda)
+    # PCA of the seasonal profile (computed once and saved)
     pca_est_path = C.PROCESSED_DIR / "pca_estacional12.csv"
     var_est_path = C.PROCESSED_DIR / "pca_estacional12_varianza.csv"
     if pca_est_path.exists():
@@ -97,7 +97,7 @@ def cargar_datos() -> dict[str, pd.DataFrame]:
 
 
 # ---------------------------------------------------------------------------
-# Preprocesamientos
+# Preprocessing
 # ---------------------------------------------------------------------------
 
 
@@ -135,7 +135,7 @@ def aplicar_escalado(df: pd.DataFrame, escalado: str) -> pd.DataFrame:
     raise ValueError(f"Escalado desconocido: {escalado}")
 
 
-# Combinaciones validas: no tiene sentido z-score por fila en descriptores.
+# Valid combinations: row z-score does not make sense for descriptors.
 REPRESENTACIONES: dict[str, list[str]] = {
     "serie68": ["z_fila", "log_z_fila", "minmax_fila", "winsor_z_fila", "z_columna"],
     "estacional12": ["z_fila", "log_z_fila", "minmax_fila", "winsor_z_fila", "z_columna"],
@@ -156,7 +156,7 @@ def construir_pipeline(rep: str, esc: str, datos: dict[str, pd.DataFrame]):
 
 
 # ---------------------------------------------------------------------------
-# Modelos y metricas
+# Models and metrics
 # ---------------------------------------------------------------------------
 
 
@@ -174,7 +174,7 @@ def ajustar(X: np.ndarray, algoritmo: str, k: int, seed: int = C.RANDOM_STATE):
     else:
         raise ValueError(algoritmo)
     labels = m.fit_predict(X)
-    # SSE para algoritmos sin inercia
+    # SSE for algorithms without inertia
     sse = 0.0
     for c in np.unique(labels):
         Xc = X[labels == c]
@@ -189,7 +189,7 @@ def centroides(X: np.ndarray, labels: np.ndarray) -> tuple[np.ndarray, np.ndarra
 
 
 def asignar_centroide(X: np.ndarray, cent: np.ndarray, clases: np.ndarray) -> np.ndarray:
-    # distancias euclidianas al cuadrado sin crear tensor 3D
+    # squared Euclidean distances without creating a 3D tensor
     d = (
         (X**2).sum(axis=1)[:, None]
         - 2 * X @ cent.T
@@ -281,7 +281,7 @@ def preparar_mlflow():
 
 
 # ---------------------------------------------------------------------------
-# Ejecucion
+# Execution
 # ---------------------------------------------------------------------------
 
 

@@ -1,24 +1,24 @@
-"""Pipeline de datos ANEEL/SAMP: ingestion, limpieza, panel y features.
+"""ANEEL/SAMP data pipeline: ingestion, cleaning, panel and features.
 
-Uso:
+Usage:
     python -m src.aneel_pipeline --step panel
     python -m src.aneel_pipeline --step matrices
     python -m src.aneel_pipeline --step features
     python -m src.aneel_pipeline --step all
 
-Decisiones metodologicas clave
-------------------------------
-1. VlrMercado NO es una variable unica: su unidad depende de DscDetalheMercado.
-   Para consumo se usa exclusivamente "Energia TUSD (kWh)". "Energia TE (kWh)"
-   es identica y sumarla duplicaria el consumo. Las filas de R$, kW, % y
-   numero de consumidores se excluyen.
-2. Se usa el mercado Regular y CATIVO (mercado cativo regulado). Se excluyen
-   refacturacion, GD, sistema aislado/individual y RTE.
-3. La unidad de analisis es el segmento de mercado:
+Key methodological decisions
+-----------------------------
+1. VlrMercado is NOT a single variable: its unit depends on DscDetalheMercado.
+   For consumption, only "Energia TUSD (kWh)" is used. "Energia TE (kWh)"
+   is identical, and adding both would double-count consumption. Rows in R$, kW, %
+   and number of consumers are excluded.
+2. The Regular and CATIVO (regulated captive market) market is used. Rebilling,
+   GD, isolated/individual system and RTE are excluded.
+3. The unit of analysis is the market segment:
        unidad = SigAgenteDistribuidora | DscClasseConsumoMercado
-   No es un consumidor individual; es el agregado mensual que ANEEL publica
-   y sobre el cual puede tomar decisiones regulatorias.
-4. 2026-09 se excluye porque esta parcializado en el corte de datos.
+   It is not an individual consumer; it is the monthly aggregate published by ANEEL
+   on which regulatory decisions can be made.
+4. 2026-09 is excluded because it is partial in the data cut.
 """
 from __future__ import annotations
 
@@ -46,12 +46,12 @@ RAW_USE = [
 ]
 
 # ---------------------------------------------------------------------------
-# Utilidades
+# Utilities
 # ---------------------------------------------------------------------------
 
 
 def parse_br(series: pd.Series) -> pd.Series:
-    """Convierte numeros en formato brasileño ('1.234,56') a float."""
+    """Converts numbers in Brazilian format ('1.234,56') to float."""
     s = series.astype(str).str.strip()
     has_comma = s.str.contains(",", regex=False)
     s = s.where(~has_comma, s.str.replace(".", "", regex=False))
@@ -68,7 +68,7 @@ def _mes_iso(series: pd.Series) -> pd.Series:
 
 
 # ---------------------------------------------------------------------------
-# Etapa 1: panel largo (unidad x mes)
+# Stage 1: long panel (unit x month)
 # ---------------------------------------------------------------------------
 
 
@@ -224,7 +224,7 @@ def construir_panel(force: bool = False) -> pd.DataFrame:
 
 
 # ---------------------------------------------------------------------------
-# Etapa 2: matrices unidad x mes
+# Stage 2: unit x month matrices
 # ---------------------------------------------------------------------------
 
 
@@ -255,7 +255,7 @@ def construir_matrices(force: bool = False, cobertura_min: float = 0.95) -> pd.D
         dropna=False,
     ).reindex(columns=C.MESES_STR)
 
-    # Metadatos y cobertura
+    # Metadata and coverage
     meta = pd.DataFrame(index=energia.index)
     meta["agente"] = [u.split(" | ", 1)[0] for u in meta.index]
     meta["clase"] = [u.split(" | ", 1)[1] for u in meta.index]
@@ -282,7 +282,7 @@ def construir_matrices(force: bool = False, cobertura_min: float = 0.95) -> pd.D
         meta["total_mwh"].fillna(0) <= 0, "motivo_exclusion"
     ] = "consumo total nulo"
 
-    # Interpolacion solo para huecos internos pequenos; si quedan NaN se excluye.
+    # Interpolation only for small internal gaps; rows with remaining NaNs are excluded.
     energia_interp = energia.interpolate(
         method="linear", axis=1, limit=2, limit_direction="both"
     )
@@ -320,12 +320,12 @@ def construir_matrices(force: bool = False, cobertura_min: float = 0.95) -> pd.D
 
 
 # ---------------------------------------------------------------------------
-# Etapa 3: features
+# Stage 3: features
 # ---------------------------------------------------------------------------
 
 
 def _descriptores_serie(y: np.ndarray, meses: np.ndarray) -> dict:
-    """Descriptores de forma, tendencia y estacionalidad de una serie mensual."""
+    """Shape, trend and seasonality descriptors of a monthly series."""
     y = np.asarray(y, dtype=float)
     n = len(y)
     x = np.arange(n)
@@ -448,13 +448,13 @@ def construir_features(force: bool = False) -> dict[str, pd.DataFrame]:
     periodos = pd.PeriodIndex(serie.columns, freq="M")
     meses = periodos.month.to_numpy()
 
-    # Perfil estacional: promedio de cada mes calendario (12 features)
+    # Seasonal profile: average of each calendar month (12 features)
     tmp = serie.T.copy()
     tmp.index = periodos
     estacional = tmp.groupby(tmp.index.month).mean().T
     estacional.columns = [f"M{m:02d}" for m in estacional.columns]
 
-    # Descriptores de forma
+    # Shape descriptors
     filas = []
     for unidad, row in serie.iterrows():
         d = _descriptores_serie(row.to_numpy(dtype=float), meses)
@@ -462,7 +462,7 @@ def construir_features(force: bool = False) -> dict[str, pd.DataFrame]:
         filas.append(d)
     descriptores = pd.DataFrame(filas).set_index("unidad")
 
-    # Metadatos de tamano (para interpretacion, no para clustering de forma)
+    # Size metadata (for interpretation, not for shape clustering)
     meta = pd.read_csv(C.PROCESSED_DIR / "unidades_meta.csv", index_col=0)
     descriptores["total_mwh"] = meta.loc[descriptores.index, "total_mwh"]
     descriptores["log_total_mwh"] = np.log1p(descriptores["total_mwh"])
@@ -478,7 +478,7 @@ def construir_features(force: bool = False) -> dict[str, pd.DataFrame]:
     descriptores["agente"] = meta.loc[descriptores.index, "agente"]
     descriptores["clase"] = meta.loc[descriptores.index, "clase"]
 
-    # PCA sobre la forma (serie estandarizada por fila)
+    # PCA on shape (row-standardized series)
     serie_z = row_zscore(serie)
     pca_model = PCA(n_components=10, random_state=C.RANDOM_STATE)
     scores = pca_model.fit_transform(serie_z)
@@ -514,7 +514,7 @@ def construir_features(force: bool = False) -> dict[str, pd.DataFrame]:
 
 
 # ---------------------------------------------------------------------------
-# Normalizaciones
+# Normalizations
 # ---------------------------------------------------------------------------
 
 

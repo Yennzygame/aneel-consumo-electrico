@@ -1,7 +1,7 @@
-"""Diagnostico 2: semantica de VlrMercado y validacion de la variable de consumo.
+"""Diagnostic 2: semantics of VlrMercado and validation of the consumption variable.
 
-Objetivo: decidir que filas representan energia consumida (kWh) y comprobar
-ordenes de magnitud contra el consumo brasileño (~40-50 TWh/mes total).
+Goal: decide which rows represent consumed energy (kWh) and check orders of
+magnitude against Brazilian consumption (~40-50 TWh/month total).
 """
 from __future__ import annotations
 
@@ -19,9 +19,9 @@ USE = [
 ]
 
 stats = defaultdict(lambda: {"n": 0, "sum": 0.0, "min": None, "max": None, "neg": 0, "zero": 0})
-month_tot = defaultdict(float)          # (detalle, mes) -> suma
-class_tot = defaultdict(lambda: defaultdict(float))  # (clase, detalle) -> mes -> suma
-unit_month = defaultdict(set)           # detalle -> set de (agente, clase, mes)
+month_tot = defaultdict(float)          # (detail, month) -> sum
+class_tot = defaultdict(lambda: defaultdict(float))  # (class, detail) -> month -> sum
+unit_month = defaultdict(set)           # detail -> set of (agent, class, month)
 combo_full = Counter()
 n_rows = 0
 

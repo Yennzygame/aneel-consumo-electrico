@@ -1,355 +1,354 @@
-# Metodología y diseño de experimentos
+# Methodology and experimental design
 
-Este documento explica **por qué** cada decisión metodológica es como es, no solo
-qué se hizo. Está pensado para defender el trabajo ante una revisión académica y
-para que otra persona pueda reproducirlo.
-
----
-
-## 1. Marco de investigación
-
-Se adopta el *Lean Data Science Research Life Cycle* (Shcherbakov et al., 2014):
-
-```
-Entendimiento del problema
-        ↓
-Obtención y perfilado de datos
-        ↓
-Ciclo interno de investigación  ← DoE + MLflow
-        ↓
-Visualización y post-procesamiento
-        ↓
-Acciones de negocio
-        ↓
-Retroalimentación
-```
-
-El **ciclo interno** es el corazón metodológico: no se elige un algoritmo por
-conveniencia, se diseña un experimento factorial, se registra cada corrida y se
-selecciona con un criterio explícito.
+This document explains **why** each methodological decision is the way it is, not
+just what was done. It is intended to defend the work in an academic review and
+to allow another person to reproduce it.
 
 ---
 
-## 2. Unidad de análisis
+## 1. Research framework
 
-### 2.1 Definición conceptual
+The *Lean Data Science Research Life Cycle* (Shcherbakov et al., 2014) is adopted:
 
-> **Segmento de mercado:** la combinación de una distribuidora y una clase de
-> consumo, observada mensualmente.
+```
+Problem understanding
+        ↓
+Data acquisition and profiling
+        ↓
+Internal research cycle  ← DoE + MLflow
+        ↓
+Visualization and post-processing
+        ↓
+Business actions
+        ↓
+Feedback
+```
+
+The **internal cycle** is the methodological core: an algorithm is not chosen for
+convenience; a factorial experiment is designed, every run is logged and
+selection uses an explicit criterion.
+
+---
+
+## 2. Unit of analysis
+
+### 2.1 Conceptual definition
+
+> **Market segment:** the combination of a distributor and a consumption class,
+> observed monthly.
 
 ```
 u = (SigAgenteDistribuidora, DscClasseConsumoMercado)
 X_u = [consumo_{2021-01}, …, consumo_{2026-08}] ∈ ℝ^68
 ```
 
-No es un consumidor: ANEEL no publica microdatos por medidor. Es el agregado
-mensual que el regulador sí publica y sobre el cual se toman decisiones de tarifa,
-planificación y seguimiento.
+It is not a consumer: ANEEL does not publish microdata by meter. It is the monthly
+aggregate that the regulator does publish and on which tariff, planning and
+monitoring decisions are made.
 
-### 2.2 Por qué esta unidad y no otra
+### 2.2 Why this unit and not another
 
-| Alternativa | Problema |
+| Alternative | Problem |
 |---|---|
-| Consumidor individual | no existe en los datos abiertos |
-| Distribuidora | mezcla residencial, industrial y rural; pierde la heterogeneidad que motiva el estudio |
-| Clase a nivel nacional | borra diferencias entre concesiones |
-| Estado / región | criterio geográfico que el proyecto busca superar |
-| **Distribuidora × clase** | máxima granularidad publicada, comparable entre concesiones y accionable |
+| Individual consumer | does not exist in the open data |
+| Distributor | mixes residential, industrial and rural; loses the heterogeneity that motivates the study |
+| Class at national level | erases differences between concessions |
+| State / region | geographic criterion that the project seeks to overcome |
+| **Distributor × class** | finest granularity published, comparable across concessions and actionable |
 
-### 2.3 Utilidad decisional
+### 2.3 Decision usefulness
 
-El arquetipo permite responder:
+The archetype makes it possible to answer:
 
-- ¿Qué segmentos de una distribuidora están perdiendo consumo?
-- ¿Cuánto del consumo cativo está expuesto a contracción?
-- ¿Qué clases explican la caída: industrial, rural, comercial?
-- ¿Dónde priorizar retención frente a migración al mercado libre?
-- ¿Qué distribuidoras requieren revisión de proyección de demanda?
+- Which segments of a distributor are losing consumption?
+- How much cativo consumption is exposed to contraction?
+- Which classes explain the decline: industrial, rural, commercial?
+- Where to prioritize retention versus migration to the free market?
+- Which distributors require a demand forecast review?
 
-La unidad no es un cliente al que se le hace marketing, sino un **segmento de
-mercado** al que se le asigna una política de seguimiento, una prioridad de
-retención o una hipótesis de planificación. Esa es la diferencia que la profesora
-pidió explicitar.
-
----
-
-## 3. Preparación de datos
-
-1. **Ingestión por chunks** (400.000 filas) para no cargar 6,67 M × 18 columnas en
-   memoria.
-2. **Parseo brasileño** de `VlrMercado`.
-3. **Filtro de mercado**: `Regular` + `CATIVO`.
-4. **Selección de variable**: solo `Energia TUSD (kWh)`.
-5. **Agregación** por unidad × mes (suma de kWh, suma de consumidores).
-6. **Panel** de 55.140 celdas y 833 unidades.
-7. **Filtro de clases** (7 clases de mercado atendido) → 734 unidades.
-8. **Cobertura ≥ 95 %** y huecos internos ≤ 2 meses → **700 unidades**.
-9. **Interpolación lineal** solo de huecos internos pequeños.
-10. **Ventana final** 2021-01 … 2026-08 (68 meses).
-
-La interpolación se aplica después de decidir la inclusión: una unidad con más de
-2 meses consecutivos faltantes se excluye, no se inventa.
+The unit is not a customer to whom marketing is directed, but a **market
+segment** to which a monitoring policy, a retention priority or a planning
+hypothesis is assigned. That is the distinction the professor asked to make
+explicit.
 
 ---
 
-## 4. Representaciones
+## 3. Data preparation
 
-Se comparan cinco familias, no una:
+1. **Chunked ingestion** (400.000 rows) to avoid loading 6,67 M × 18 columns into
+   memory.
+2. **Brazilian parsing** of `VlrMercado`.
+3. **Market filter**: `Regular` + `CATIVO`.
+4. **Variable selection**: only `Energia TUSD (kWh)`.
+5. **Aggregation** by unit × month (sum of kWh, sum of consumers).
+6. **Panel** of 55.140 cells and 833 units.
+7. **Class filter** (7 classes of served market) → 734 units.
+8. **Coverage ≥ 95 %** and internal gaps ≤ 2 months → **700 units**.
+9. **Linear interpolation** only of small internal gaps.
+10. **Final window** 2021-01 … 2026-08 (68 months).
 
-| Representación | Dimensión | Captura | Limitación |
+Interpolation is applied after deciding inclusion: a unit with more than 2
+consecutive missing months is excluded, not invented.
+
+---
+
+## 4. Representations
+
+Five families are compared, not one:
+
+| Representation | Dimension | Captures | Limitation |
 |---|---:|---|---|
-| `serie68` | 68 | forma completa, tendencia, estacionalidad, shocks | alta dimensionalidad |
-| `estacional12` | 12 | patrón estacional promedio | pierde evolución |
-| `descriptores` | 19 | resumen interpretable de forma | pierde detalle temporal |
-| `pca2/pca3_serie` | 2–3 | forma comprimida | pierde varianza no explicada |
-| `pca2/pca3_estacional` | 2–3 | estacionalidad comprimida | pierde tendencia |
+| `serie68` | 68 | full shape, trend, seasonality, shocks | high dimensionality |
+| `estacional12` | 12 | average seasonal pattern | loses evolution |
+| `descriptores` | 19 | interpretable shape summary | loses temporal detail |
+| `pca2/pca3_serie` | 2–3 | compressed shape | loses unexplained variance |
+| `pca2/pca3_estacional` | 2–3 | compressed seasonality | loses trend |
 
-### 4.1 Normalización
+### 4.1 Normalization
 
-La normalización **por fila** elimina el nivel de consumo:
+**Row-wise** normalization removes the consumption level:
 
 $$
 z_{u,t} = \frac{y_{u,t} - \bar y_u}{s_u}
 $$
 
-Así dos segmentos con la misma forma pero 1000× de diferencia en MWh quedan
-comparables. Se prueban también:
+Thus two segments with the same shape but a 1000× difference in MWh become
+comparable. The following are also tested:
 
-- `log_z_fila`: comprime asimetría antes de estandarizar.
-- `minmax_fila`: lleva cada serie a [0, 1].
-- `winsor_z_fila`: recorta el 1 % extremo de cada serie antes de estandarizar;
-  reduce el efecto de picos atípicos.
-- `z_columna`: estandariza cada mes contra la cross-section (compite, pero no
-  elimina el tamaño).
-- `robust_columna`, `minmax_columna`, `winsor_z_columna`: variantes para
-  descriptores.
+- `log_z_fila`: compresses skewness before standardizing.
+- `minmax_fila`: maps each series to [0, 1].
+- `winsor_z_fila`: clips the extreme 1 % of each series before standardizing;
+  reduces the effect of outlier peaks.
+- `z_columna`: standardizes each month against the cross-section (competes, but
+  does not remove size).
+- `robust_columna`, `minmax_columna`, `winsor_z_columna`: variants for
+  descriptors.
 
-**No todas las combinaciones son válidas.** Aplicar z-score por fila a un vector
-de descriptores heterogéneos (tendencia, drawdown, senos/cosenos) no tiene
-sentido: se destruiría la información de cada descriptor. Por eso el DoE usa 18
-pipelines válidos, no 40 combinaciones ciegas.
+**Not all combinations are valid.** Applying a row z-score to a vector of
+heterogeneous descriptors (trend, drawdown, sines/cosines) makes no sense: it
+would destroy each descriptor's information. Hence the DoE uses 18 valid
+pipelines, not 40 blind combinations.
 
 ---
 
-## 5. Diseño de experimentos
+## 5. Experimental design
 
-### 5.1 Factores
+### 5.1 Factors
 
-| Factor | Niveles | Justificación |
+| Factor | Levels | Rationale |
 |---|---|---|
-| Representación × escalado | 18 pipelines | probar forma completa, resumen y compresión |
-| Algoritmo | KMeans, Ward, Average, Complete | particional vs jerárquico; distintos criterios de enlace |
-| Número de clústeres | k = 2…8 | rango razonable para segmentación accionable |
+| Representation × scaling | 18 pipelines | test full shape, summary and compression |
+| Algorithm | KMeans, Ward, Average, Complete | partitional vs hierarchical; different linkage criteria |
+| Number of clusters | k = 2…8 | reasonable range for actionable segmentation |
 
-**Total: 18 × 4 × 7 = 504 corridas.**
+**Total: 18 × 4 × 7 = 504 runs.**
 
-### 5.2 Por qué 504 y no 9
+### 5.2 Why 504 and not 9
 
-La crítica del 10-nov fue correcta: 9 ejecuciones no permiten separar el efecto de
-la representación, del algoritmo, de `k` y del escalado. Con 504 corridas:
+The 10-Nov critique was correct: 9 runs do not allow separating the effect of
+representation, algorithm, `k` and scaling. With 504 runs:
 
-- cada factor se evalúa con los demás controlados;
-- se puede construir un ranking y analizar sensibilidad;
-- se detectan interacciones (por ejemplo, PCA funciona bien con KMeans pero mal
-  con Average);
-- la conclusión no depende de una sola elección afortunada.
+- each factor is evaluated with the others controlled;
+- a ranking can be built and sensitivity analyzed;
+- interactions are detected (for example, PCA works well with KMeans but poorly
+  with Average);
+- the conclusion does not depend on a single lucky choice.
 
-No se afirma que 504 sea un factorial completo de todos los niveles posibles: es
-un **factorial completo sobre 18 pipelines válidos**, que es el espacio de diseño
-defendible. Añadir pipelines inválidos solo inflaría el número.
+It is not claimed that 504 is a full factorial of all possible levels: it is a
+**full factorial over 18 valid pipelines**, which is the defensible design space.
+Adding invalid pipelines would only inflate the number.
 
-### 5.3 Comparación en espacio común
+### 5.3 Comparison in a common space
 
-Un problema clásico: silhouette en 2 dimensiones (PCA) tiende a ser mayor que en
-68 dimensiones, no porque la partición sea mejor, sino porque la geometría es más
-simple. Para evitarlo, cada partición se evalúa en:
+A classic problem: silhouette in 2 dimensions (PCA) tends to be higher than in
+68 dimensions, not because the partition is better, but because the geometry is
+simpler. To avoid this, each partition is evaluated in:
 
-1. **Espacio propio** (`*_espacio`): la geometría usada para clusterizar.
-2. **Espacio de referencia común** (`*_ref`): la serie de 68 meses estandarizada
-   por fila, idéntica para todas las corridas.
-3. **Espacio de referencia PCA-10** (`silhouette_ref_pca10`): control adicional de
-   dimensionalidad.
+1. **Own space** (`*_espacio`): the geometry used for clustering.
+2. **Common reference space** (`*_ref`): the 68-month series standardized by row,
+   identical for all runs.
+3. **PCA-10 reference space** (`silhouette_ref_pca10`): additional dimensionality
+   control.
 
-La selección usa el espacio común. Es una decisión clave para que la comparación
-sea justa. El efecto puede ser extremo: `descriptores | robust_columna |
-average | k = 2` obtiene silhouette 0,980 en su espacio propio y 0,027 en el
-espacio común. Rankear por la métrica propia habría seleccionado un artefacto
-de geometría.
+Selection uses the common space. This is a key decision for a fair comparison.
+The effect can be extreme: `descriptores | robust_columna |
+average | k = 2` obtains silhouette 0,980 in its own space and 0,027 in the
+common space. Ranking by the own metric would have selected a geometry artifact.
 
-### 5.4 Métricas
+### 5.4 Metrics
 
-| Métrica | Fórmula / idea | Dirección |
+| Metric | Formula / idea | Direction |
 |---|---|---|
-| Silhouette | $(b_i-a_i)/\max(a_i,b_i)$ promediado | ↑ |
-| Davies–Bouldin | promedio de $(S_i+S_j)/M_{ij}$ | ↓ |
+| Silhouette | $(b_i-a_i)/\max(a_i,b_i)$ averaged | ↑ |
+| Davies–Bouldin | average of $(S_i+S_j)/M_{ij}$ | ↓ |
 | Calinski–Harabasz | $\frac{tr(B)/(k-1)}{tr(W)/(n-k)}$ | ↑ |
-| Inercia (WCSS) | suma de distancias al centroide | ↓ (solo KMeans) |
+| Inertia (WCSS) | sum of distances to the centroid | ↓ (KMeans only) |
 | Balance | $n_{\min}/n_{\max}$ | ↑ |
-| Singletons | clústeres de tamaño 1 | = 0 |
-| Estabilidad | ARI medio en submuestreo 80/20 | ↑ |
+| Singletons | clusters of size 1 | = 0 |
+| Stability | mean ARI in 80/20 subsampling | ↑ |
 
-### 5.5 Estabilidad
+### 5.5 Stability
 
-Para cada corrida:
+For each run:
 
-1. Se permutan las 700 unidades con semilla 42 + r.
-2. Se entrena con el 80 %.
-3. Se asignan las unidades retenidas al centroide más cercano.
-4. Se calcula ARI contra la partición completa.
-5. Se repite 10 veces en el DoE y 100 veces para el modelo final.
+1. The 700 units are shuffled with seed 42 + r.
+2. Train on 80 %.
+3. Held-out units are assigned to the nearest centroid.
+4. ARI is computed against the full partition.
+5. Repeat 10 times in the DoE and 100 times for the final model.
 
-Esto responde a una pregunta que silhouette no responde: *¿la partición sobrevive
-si cambian 20 % de los datos?*
+This answers a question silhouette does not: *does the partition survive if
+20 % of the data changes?*
 
-### 5.6 Registro
+### 5.6 Logging
 
-Cada corrida se registra en MLflow (`mlflow.db`) con:
+Each run is logged in MLflow (`mlflow.db`) with:
 
-- parámetros: representación, escalado, algoritmo, k, features, muestras, semilla;
-- métricas: todas las anteriores;
-- tags: etapa, run_key;
-- nombre de corrida: `representacion|escalado|algoritmo|kN`.
+- parameters: representation, scaling, algorithm, k, features, samples, seed;
+- metrics: all of the above;
+- tags: stage, run_key;
+- run name: `representacion|escalado|algoritmo|kN`.
 
 ---
 
-## 6. Selección del modelo
+## 6. Model selection
 
-### 6.1 Filtros de interpretabilidad
+### 6.1 Interpretability filters
 
-Antes de puntuar se descartan:
+Before scoring, the following are discarded:
 
-- `k < 3` o `k > 6`;
-- clúster mínimo < 3 % de las unidades;
-- soluciones con singletons;
+- `k < 3` or `k > 6`;
+- minimum cluster < 3 % of units;
+- solutions with singletons;
 - `silhouette_ref < 0,10`.
 
-Quedan **68 candidatas** de las 504.
+**68 candidates** remain out of 504.
 
-**Por qué `k = 2` se excluye.** Con dos grupos solo se puede decir “alto vs bajo”,
-que es precisamente el criterio que el proyecto quiere superar. La decisión
-necesita distinguir contracción, estabilidad y crecimiento. Además, el score
-penaliza la falta de parsimonia con una función explícita.
+**Why `k = 2` is excluded.** With two groups one can only say “high vs low”,
+which is precisely the criterion the project wants to overcome. The decision
+needs to distinguish contraction, stability and growth. In addition, the score
+penalizes the lack of parsimony with an explicit function.
 
-### 6.2 Score multicriterio
+### 6.2 Multicriteria score
 
 $$
 \text{score} = 0{,}35\,s_{sil} + 0{,}25\,s_{est} + 0{,}15\,s_{DB}
 + 0{,}10\,s_{CH} + 0{,}10\,s_{bal} + 0{,}05\,s_{pars}
 $$
 
-donde cada $s$ es el rango percentil (1 = mejor) y $s_{pars}=1-(k-3)/3$.
+where each $s$ is the percentile rank (1 = best) and $s_{pars}=1-(k-3)/3$.
 
-Los pesos reflejan la prioridad del problema:
+The weights reflect the problem's priorities:
 
-- 35 % separación (calidad del agrupamiento);
-- 25 % estabilidad (credibilidad);
-- 15 % Davies–Bouldin y 10 % Calinski (consistencia interna);
-- 10 % balance (accionabilidad);
-- 5 % parsimonia (interpretabilidad).
+- 35 % separation (clustering quality);
+- 25 % stability (credibility);
+- 15 % Davies–Bouldin and 10 % Calinski (internal consistency);
+- 10 % balance (actionability);
+- 5 % parsimony (interpretability).
 
-No son pesos “óptimos”: son una declaración explícita de preferencias. Cualquier
-revisor puede cambiarlos y recalcular el ranking con
+These are not “optimal” weights: they are an explicit statement of preferences.
+Any reviewer can change them and recompute the ranking with
 `src/select_final.puntuar_doe`.
 
-### 6.3 Resultado
+### 6.3 Result
 
-| Criterio | Valor |
+| Criterion | Value |
 |---|---|
-| Modelo | `serie68 \| winsor_z_fila \| kmeans \| k=3` |
-| Silhouette (espacio propio) | 0,2635 |
-| Silhouette (espacio común) | 0,2553 |
-| Davies–Bouldin (común) | 1,876 |
-| Calinski–Harabasz (común) | 230,8 |
-| Estabilidad (10 rep.) | 0,928 |
-| Estabilidad (100 rep.) | **0,883** (sd 0,113) |
+| Model | `serie68 \| winsor_z_fila \| kmeans \| k=3` |
+| Silhouette (own space) | 0,2635 |
+| Silhouette (common space) | 0,2553 |
+| Davies–Bouldin (common) | 1,876 |
+| Calinski–Harabasz (common) | 230,8 |
+| Stability (10 rep.) | 0,928 |
+| Stability (100 rep.) | **0,883** (sd 0,113) |
 | Balance | 0,40 |
-| Clúster mínimo | 21 % |
+| Smallest cluster | 21 % |
 
-El máximo silhouette del grid es 0,312 con `k = 2`, pero no es una solución
-accionable. Entre `k ≥ 3`, el modelo elegido es el mejor compromiso, no el máximo
-de una sola métrica.
+The grid's maximum silhouette is 0,312 with `k = 2`, but it is not an actionable
+solution. Among `k ≥ 3`, the selected model is the best trade-off, not the
+maximum of a single metric.
 
 ---
 
-## 7. Validación estadística de los arquetipos
+## 7. Statistical validation of the archetypes
 
-### 7.1 ¿Los grupos son distintos?
+### 7.1 Are the groups distinct?
 
-Kruskal–Wallis por descriptor (no asume normalidad):
+Kruskal–Wallis per descriptor (does not assume normality):
 
 $$
 H = \frac{12}{N(N+1)}\sum_j \frac{R_j^2}{n_j} - 3(N+1)
 $$
 
-con corrección FDR de Benjamini–Hochberg. Tamaño de efecto:
+with Benjamini–Hochberg FDR correction. Effect size:
 
 $$
 \varepsilon^2 = \frac{H - (k-1)}{N - k}
 $$
 
-Resultado: los 19 descriptores significativos tras FDR; los mayores efectos son
-tendencia (0,72), crecimiento 12 m (0,71), YoY medio (0,62) y drawdown (0,29).
+Result: all 19 descriptors significant after FDR; the largest effects are
+trend (0,72), 12-month growth (0,71), mean YoY (0,62) and drawdown (0,29).
 
-### 7.2 ¿Los grupos son solo la clase de consumo?
+### 7.2 Are the groups just the consumption class?
 
-Tres pruebas:
+Three tests:
 
-1. **Cramér's V** entre arquetipo y clase: 0,568 (asociación fuerte).
-2. **Re-clustering tras eliminar el efecto medio de la clase**: a cada unidad se
-   le resta el centroide de su clase y se vuelve a correr KMeans.
-3. **ARI** entre la partición original y la ajustada: 0,333.
+1. **Cramér's V** between archetype and class: 0,568 (strong association).
+2. **Re-clustering after removing the class mean effect**: each unit has its class
+   centroid subtracted and KMeans is run again.
+3. **ARI** between the original and adjusted partitions: 0,333.
 
-Interpretación: la clase explica parte de la estructura, pero no toda. El
-Cramér's V ajustado baja a 0,195 y sobrevive estructura propia. Es una limitación
-declarada, no un resultado oculto.
+Interpretation: class explains part of the structure, but not all. The adjusted
+Cramér's V drops to 0,195 and own structure survives. This is a declared
+limitation, not a hidden result.
 
-### 7.3 ¿La contracción es real?
+### 7.3 Is the contraction real?
 
-Se compara con el contexto de mercado:
+Compared with market context:
 
-| Serie | 2021 | Últimos 12 m | Variación |
+| Series | 2021 | Last 12 m | Change |
 |---|---:|---:|---:|
 | Cativo regular | 24.677 GWh/mes | 21.521 GWh/mes | −12,8 % |
 | Libre | 12.588 | 16.779 | +33,3 % |
-| GD inyectada | 972 | 8.429 | +767 % |
-| GD consumida | 1.057 | 5.980 | +466 % |
+| GD injected | 972 | 8.429 | +767 % |
+| GD consumed | 1.057 | 5.980 | +466 % |
 
-La caída del cativo coincide con migración al libre y autogeneración. Es
-consistente con un cambio estructural del mercado.
+The decline in cativo coincides with migration to the free market and
+self-generation. It is consistent with a structural change in the market.
 
 ---
 
-## 8. Amenazas a la validez
+## 8. Threats to validity
 
-| Amenaza | Cómo se mitiga | Límite que queda |
+| Threat | How it is mitigated | Remaining limit |
 |---|---|---|
-| Unidad mal definida | definición formal + 700 unidades auditables | no hay microdatos de consumidor |
-| Escala domina | normalización por fila + comparación en espacio común | la forma no captura nivel |
-| Sobreajuste al algoritmo | 4 algoritmos × 7 k × 18 pipelines | no se prueban todos los algoritmos existentes |
-| Inestabilidad | submuestreo 80/20 con 100 repeticiones | no es validación temporal hacia adelante |
-| Clase disfrazada | Cramér's V + ARI tras quitar efecto clase | asociación residual 0,195 |
-| Datos parciales | exclusión de 2026-09 y cobertura ≥ 95 % | 34 unidades fuera |
-| Interpretación causal | se habla de “compatible con migración”, no de causa | no hay datos de contratos del libre |
+| Poorly defined unit | formal definition + 700 auditable units | no consumer microdata |
+| Scale dominates | row normalization + common-space comparison | shape does not capture level |
+| Overfitting to the algorithm | 4 algorithms × 7 k × 18 pipelines | not all existing algorithms are tested |
+| Instability | 80/20 subsampling with 100 repetitions | not forward temporal validation |
+| Disguised class | Cramér's V + ARI after removing class effect | residual association 0,195 |
+| Partial data | exclusion of 2026-09 and coverage ≥ 95 % | 34 units excluded |
+| Causal interpretation | we speak of “compatible with migration”, not cause | no free-market contract data |
 
-**Trabajo futuro natural:** validación temporal (*backtesting*: entrenar con
-2021-2024 y evaluar estabilidad de etiquetas en 2025-2026), modelo predictivo de
-migración y validación con especialistas de ANEEL/distribuidoras.
-
----
-
-## 9. Reproducibilidad
-
-- Semilla global 42.
-- Pipeline idempotente por etapa.
-- 504 corridas registradas en MLflow.
-- Figuras y tablas regenerables con `python -m src.select_final --auto`.
-- Notebooks ejecutados de punta a punta.
-- Entorno documentado en `requirements.txt`.
-- `run_all.ps1` reproduce todo en Windows/PowerShell.
+**Natural future work:** temporal validation (*backtesting*: train on 2021-2024
+and evaluate label stability in 2025-2026), a migration prediction model and
+validation with ANEEL/distributor specialists.
 
 ---
 
-## 10. Referencias metodológicas
+## 9. Reproducibility
+
+- Global seed 42.
+- Idempotent pipeline per stage.
+- 504 runs logged in MLflow.
+- Figures and tables regenerable with `python -m src.select_final --auto`.
+- Notebooks run end to end.
+- Environment documented in `requirements.txt`.
+- `run_all.ps1` reproduces everything on Windows/PowerShell.
+
+---
+
+## 10. Methodological references
 
 - Shcherbakov, M. et al. (2014). *Lean Data Science Research Life Cycle.*
 - Rousseeuw, P. (1987). Silhouettes: a graphical aid to cluster analysis.

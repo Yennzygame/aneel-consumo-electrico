@@ -1,10 +1,10 @@
-"""Evolucion del mercado cativo vs libre vs generacion distribuida (GD).
+"""Evolution of the captive vs free market vs distributed generation (GD).
 
-Sirve para interpretar el cluster de contraccion: si el mercado cativo cae
-mientras el libre y la GD crecen, la contraccion es consistente con migracion
-de consumidores, no con un error de datos.
+Useful for interpreting the contraction cluster: if the captive market falls
+while the free market and GD grow, the contraction is consistent with consumer
+migration, not with a data error.
 
-Salida: reports/tables/mercado_evolucion.csv
+Output: reports/tables/mercado_evolucion.csv
         reports/figures/13_mercado_cativo_livre_gd.png
 """
 from __future__ import annotations
@@ -61,7 +61,7 @@ def main() -> None:
     piv = df.pivot(index="mes", columns="serie", values="gwh").sort_index()
     piv.to_csv(C.TABLES_DIR / "mercado_evolucion.csv", encoding="utf-8-sig")
 
-    # Comparacion 2021 vs ultimos 12 meses
+    # Comparison 2021 vs last 12 months
     comp = []
     for col in piv.columns:
         ini = piv.loc["2021-01":"2021-12", col].mean()

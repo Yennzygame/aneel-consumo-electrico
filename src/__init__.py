@@ -1,1 +1,1 @@
-"""Proyecto ANEEL / IND2622."""
+"""ANEEL / IND2622 project."""

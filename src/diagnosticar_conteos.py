@@ -1,5 +1,5 @@
-"""Inspecciona la estructura de filas de 'Número de consumidores' y de energia
-para decidir como agregar sin duplicar conteos.
+"""Inspects the row structure of 'Número de consumidores' and of energy
+to decide how to aggregate without duplicating counts.
 """
 from __future__ import annotations
 
@@ -53,7 +53,7 @@ print(ej[["SigAgenteDistribuidora", "DscClasseConsumoMercado", "DatCompetencia",
           "DscSubClasseConsumidor", "DscPostoTarifario", "DscModalidadeTarifaria",
           "val"]].to_string(index=False))
 
-# Energia: revisar duplicidad por subclase/postos
+# Energy: check duplication by subclass/tariff posts
 en = df[df["DscDetalheMercado"] == "Energia TUSD (kWh)"]
 print("\nEnergia TUSD: postos", en["DscPostoTarifario"].unique(),
       "| n filas", len(en))
